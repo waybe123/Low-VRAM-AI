@@ -1,0 +1,37 @@
+{
+  "host": {
+    "available": 4692,
+    "total": 16088,
+    "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "free": 5723,
+    "vram": 6144
+  },
+  "runs": [
+    {
+      "text": "The water cycle is the continuous movement of water on, above, and below the surface of the Earth. Water evaporates from oceans, lakes, and rivers, condenses into clouds, and then falls back to the Earth as precipitation. [end of text]",
+      "plan": {
+        "architecture": "qwen2",
+        "context": 8192,
+        "kv": 224,
+        "weights": 1066,
+        "estimated": 2058
+      },
+      "batch": 512,
+      "wall_s": 3.514,
+      "tokens_per_s": 31.91
+    },
+    {
+      "text": "The water cycle is the continuous movement of water on, above, and below the surface of the Earth. Water evaporates from oceans, lakes, and rivers, condenses into clouds, and then falls back to the Earth as precipitation. [end of text]",
+      "plan": {
+        "architecture": "qwen2",
+        "context": 8192,
+        "kv": 224,
+        "weights": 1066,
+        "estimated": 2058
+      },
+      "batch": 128,
+      "wall_s": 3.122,
+      "tokens_per_s": 27.55
+    }
+  ]
+}

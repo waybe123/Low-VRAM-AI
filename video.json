@@ -1,0 +1,1 @@
+{"mode": "Video", "policy": "offload", "size": 512, "steps": 2, "phase_elapsed_s_peak_allocated_MiB": {"init": [0.091, 0], "loaded": [18.199, 0], "denoised": [23.474, 3584], "finished": [27.626, 2544]}}

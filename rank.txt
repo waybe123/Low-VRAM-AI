@@ -1,0 +1,2 @@
+{'lighthouse': 0.29789504408836365, 'train': 0.17989695072174072, 'cat': 0.17325061559677124}
+{"mode": "Rank", "policy": "offload", "size": 384, "steps": 12, "phase_elapsed_s_peak_allocated_MiB": {"init": [0.101, 0], "finished": [14.063, 594]}}

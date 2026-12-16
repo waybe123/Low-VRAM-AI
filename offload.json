@@ -1,0 +1,1 @@
+{"mode": "Image", "policy": "offload", "size": 384, "steps": 12, "phase_elapsed_s_peak_allocated_MiB": {"init": [0.089, 0], "loaded": [6.258, 581], "denoised": [11.41, 2332], "finished": [13.058, 2332]}}

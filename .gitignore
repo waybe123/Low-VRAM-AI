@@ -1,0 +1,8 @@
+__pycache__/
+llama/
+.venv/
+build/
+dist/
+*.spec
+*.gguf
+*.safetensors

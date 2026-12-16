@@ -1,0 +1,1 @@
+{"mode": "Image", "policy": "resident", "size": 384, "steps": 12, "phase_elapsed_s_peak_allocated_MiB": {"init": [0.211, 0], "loaded": [62.362, 2638], "denoised": [65.355, 2736], "finished": [65.809, 2990]}}
