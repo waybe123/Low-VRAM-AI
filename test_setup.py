@@ -1,0 +1,58 @@
+from pathlib import Path
+import hashlib,tempfile,unittest,zipfile
+from unittest.mock import patch
+from subprocess import CompletedProcess
+from installer import fetch
+from runtime import layers_for,_generate,metadata
+from benchmark import frontier
+
+class SetupTests(unittest.TestCase):
+    def test_archive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            archive=folder/"test.zip"
+            with zipfile.ZipFile(archive,"w") as z: z.writestr("../escape","wrong")
+            with self.assertRaisesRegex(ValueError,"checksum"):
+                fetch(("","invalid"),folder,print,archive)
+            with self.assertRaisesRegex(ValueError,"layout"):
+                fetch(("",hashlib.sha256(archive.read_bytes()).hexdigest()),folder,print,archive)
+
+    def test_budget(self):
+        cfg=dict(weights=2048,kv=256,layers=31)
+        self.assertEqual([layers_for(cfg,v) for v in (1000,2432,6000)],[0,16,32])
+
+    def test_retry(self):
+        cfg=dict(weights=2048,kv=256,layers=31,context=512)
+        with tempfile.TemporaryDirectory() as tmp:
+            gpu=Path(tmp)
+            (gpu/"llama-completion.exe").touch()
+            with patch("installer.CUDA",gpu),patch("runtime.plan",return_value=cfg),patch(
+                "runtime.hardware",return_value={"free":6000}),patch("subprocess.run",
+                side_effect=[CompletedProcess([],1,"","CUDA out of memory"),
+                             CompletedProcess([],0,"answer","")]) as run:
+                result=_generate(__file__,"hello",128,"auto")
+                self.assertEqual(result["backend"],"cpu")
+                self.assertTrue(result["recovery"])
+                self.assertEqual(run.call_count,2)
+
+    def test_frontier(self):
+        def row(t,g):
+            return dict(wall_s=t,peak=dict(device_used_MiB=g,process_tree_rss_MiB=1))
+        self.assertEqual(frontier([row(1,3),row(2,1),row(2,4)]),[0,1])
+
+    def test_corrupt_metadata(self):
+        import struct
+        with tempfile.TemporaryDirectory() as tmp:
+            f=Path(tmp)/"bad.gguf"
+            for data in (b"GGUF",b"html",struct.pack("<4sIQQQ",b"GGUF",3,0,1,2**50)):
+                f.write_bytes(data)
+                with self.assertRaises(ValueError): metadata(f)
+
+    def test_metadata_array(self):
+        import struct
+        with tempfile.TemporaryDirectory() as tmp:
+            f=Path(tmp)/"mini.gguf"
+            f.write_bytes(struct.pack("<4sIQQ",b"GGUF",3,0,2)+
+                struct.pack("<Q1sIIQQ2s",1,b"x",9,8,1,2,b"ok")+
+                struct.pack("<Q1sII",1,b"y",4,32))
+            self.assertEqual(metadata(f),{"y":32})

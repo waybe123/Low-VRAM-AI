@@ -1,0 +1,141 @@
+{
+  "trials": [
+    {
+      "before": {
+        "available": 8687,
+        "total": 16088,
+        "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+        "free": 5769,
+        "vram": 6144
+      },
+      "peak": {
+        "process_tree_rss_MiB": 1873,
+        "device_used_MiB": 376,
+        "samples": 18
+      },
+      "text": "The water cycle is the continuous movement of water on, above, and below the surface of the Earth. Water evaporates from oceans, lakes, and rivers, condenses into clouds, and then falls back to the Earth as precipitation. [end of text]",
+      "plan": {
+        "architecture": "qwen2",
+        "layers": 28,
+        "context": 8192,
+        "kv": 224,
+        "weights": 1066,
+        "estimated": 2058
+      },
+      "batch": 128,
+      "backend": "cpu",
+      "gpu_layers": 0,
+      "cuda_buffers_MiB": {},
+      "recovery": [],
+      "wall_s": 3.025,
+      "tokens_per_s": 29.2,
+      "end_to_end_s": 3.469
+    },
+    {
+      "before": {
+        "available": 8697,
+        "total": 16088,
+        "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+        "free": 5780,
+        "vram": 6144
+      },
+      "peak": {
+        "process_tree_rss_MiB": 1467,
+        "device_used_MiB": 1708,
+        "samples": 12
+      },
+      "text": "The water cycle is the continuous movement of water on, above, and below the surface of the Earth. Water evaporates from oceans, lakes, and rivers, condenses into clouds, and then falls back to the Earth as precipitation. [end of text]",
+      "plan": {
+        "architecture": "qwen2",
+        "layers": 28,
+        "context": 8192,
+        "kv": 224,
+        "weights": 1066,
+        "estimated": 2058
+      },
+      "batch": 128,
+      "backend": "cuda",
+      "gpu_layers": 29,
+      "cuda_buffers_MiB": {
+        "model": "934.70",
+        "KV": "224.00",
+        "compute": "79.19"
+      },
+      "recovery": [],
+      "wall_s": 1.578,
+      "tokens_per_s": 184.6,
+      "end_to_end_s": 2.056
+    },
+    {
+      "before": {
+        "available": 8710,
+        "total": 16088,
+        "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+        "free": 5789,
+        "vram": 6144
+      },
+      "peak": {
+        "process_tree_rss_MiB": 1873,
+        "device_used_MiB": 362,
+        "samples": 18
+      },
+      "text": "The water cycle is the continuous movement of water on, above, and below the surface of the Earth. Water evaporates from oceans, lakes, and rivers, condenses into clouds, and then falls back to the Earth as precipitation. [end of text]",
+      "plan": {
+        "architecture": "qwen2",
+        "layers": 28,
+        "context": 8192,
+        "kv": 224,
+        "weights": 1066,
+        "estimated": 2058
+      },
+      "batch": 512,
+      "backend": "cpu",
+      "gpu_layers": 0,
+      "cuda_buffers_MiB": {},
+      "recovery": [],
+      "wall_s": 3.055,
+      "tokens_per_s": 29.45,
+      "end_to_end_s": 3.437
+    },
+    {
+      "before": {
+        "available": 8710,
+        "total": 16088,
+        "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+        "free": 5783,
+        "vram": 6144
+      },
+      "peak": {
+        "process_tree_rss_MiB": 1483,
+        "device_used_MiB": 1950,
+        "samples": 12
+      },
+      "text": "The water cycle is the continuous movement of water on, above, and below the surface of the Earth. Water evaporates from oceans, lakes, and rivers, condenses into clouds, and then falls back to the Earth as precipitation. [end of text]",
+      "plan": {
+        "architecture": "qwen2",
+        "layers": 28,
+        "context": 8192,
+        "kv": 224,
+        "weights": 1066,
+        "estimated": 2058
+      },
+      "batch": 512,
+      "backend": "cuda",
+      "gpu_layers": 29,
+      "cuda_buffers_MiB": {
+        "model": "934.70",
+        "KV": "224.00",
+        "compute": "316.77"
+      },
+      "recovery": [],
+      "wall_s": 1.618,
+      "tokens_per_s": 177.91,
+      "end_to_end_s": 2.091
+    }
+  ],
+  "pareto_indices": [
+    0,
+    1,
+    2
+  ]
+}

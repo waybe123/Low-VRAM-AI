@@ -1,0 +1,46 @@
+[
+  {
+    "text": "The water cycle is the continuous movement of water on, above, and below the surface of the Earth. Water evaporates from oceans, lakes, and rivers, condenses into clouds, and then falls back to the Earth as precipitation. [end of text]",
+    "plan": {
+      "architecture": "qwen2",
+      "layers": 28,
+      "context": 8192,
+      "kv": 224,
+      "weights": 1066,
+      "estimated": 2058
+    },
+    "batch": 128,
+    "backend": "cuda",
+    "gpu_layers": 29,
+    "cuda_buffers_MiB": {
+      "model": "934.70",
+      "KV": "224.00",
+      "compute": "79.19"
+    },
+    "recovery": [],
+    "wall_s": 1.541,
+    "tokens_per_s": 183.24
+  },
+  {
+    "text": "The water cycle is the continuous movement of water on, above, and below the surface of the Earth. Water evaporates from oceans, lakes, and rivers, condenses into clouds, and then falls back to the Earth as precipitation. [end of text]",
+    "plan": {
+      "architecture": "qwen2",
+      "layers": 28,
+      "context": 8192,
+      "kv": 224,
+      "weights": 1066,
+      "estimated": 2058
+    },
+    "batch": 512,
+    "backend": "cuda",
+    "gpu_layers": 29,
+    "cuda_buffers_MiB": {
+      "model": "934.70",
+      "KV": "224.00",
+      "compute": "316.77"
+    },
+    "recovery": [],
+    "wall_s": 1.516,
+    "tokens_per_s": 181.3
+  }
+]

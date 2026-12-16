@@ -1,0 +1,2 @@
+ Run bigger models on smaller GPUs.
+{"mode": "Transcribe", "policy": "offload", "size": 384, "steps": 12, "phase_elapsed_s_peak_allocated_MiB": {"init": [0.118, 0], "finished": [5.395, 96]}}

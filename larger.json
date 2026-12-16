@@ -1,0 +1,22 @@
+{
+  "text": "The water cycle involves the continuous movement of water on, above, and below the surface of the Earth, involving processes like evaporation, condensation, precipitation, infiltration, and runoff. [end of text]",
+  "plan": {
+    "architecture": "qwen2",
+    "layers": 36,
+    "context": 8192,
+    "kv": 288,
+    "weights": 2008,
+    "estimated": 3064
+  },
+  "batch": 128,
+  "backend": "cuda",
+  "gpu_layers": 37,
+  "cuda_buffers_MiB": {
+    "model": "1834.83",
+    "KV": "288.00",
+    "compute": "80.19"
+  },
+  "recovery": [],
+  "wall_s": 2.957,
+  "tokens_per_s": 108.06
+}

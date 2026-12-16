@@ -1,0 +1,1 @@
+{"mode": "Animate", "policy": "offload", "size": 512, "steps": 2, "phase_elapsed_s_peak_allocated_MiB": {"init": [0.117, 0], "loaded": [29.453, 0], "denoised": [36.253, 3773], "finished": [46.872, 2733]}}
