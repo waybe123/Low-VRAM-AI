@@ -26,3 +26,21 @@ python study_motion.py comparison samples/cat-soft.mp4 samples/falls.mp4 samples
 For fresh generation append --stabilize to the media.py Video or Animate command. The SDK accepts stabilize=True. The desktop also exposes filtering for Wan. Wan uses the same Python encoder for filtered output. Unfiltered Wan retains its native CRF 17 export path.
 
 [Unfiltered lake](samples/lake4-control.mp4) · [Filtered lake](samples/lake4-filtered.mp4) · [Filtered waterfall](samples/falls-filtered.mp4)
+
+## Fresh GPU generation
+
+[Beach output](samples/coast.mp4) · [worker phases](samples/coast.json)
+
+SD 1.5 with AnimateDiff Lightning 4-step, seed 7, 512 × 320, 16 generated frames at 8 fps, prompt “Ocean waves wash onto a dark sand beach, turquoise water, white foam, aerial view, steady camera, daylight”. The first attempt hit a test-side host memory stop at 831 MiB available. Constructing the motion network from existing tensors removed duplicate initialization. Component offload still hit the stop at 762 MiB during denoising. With resident weights and sliced, tiled VAE decoding, the job completed in 21.637 worker seconds, peaked at 3,600 MiB of PyTorch allocations and left at least 1,427 MiB host memory in the sampled run. Available RAM varied across runs. The host watchdog was part of this experiment.
+
+The desktop chooses this resident path for Video at up to 512 × 320 pixels, longest side at most 512, up to 16 frames, 3,600 to under 6,000 MiB available RAM and at least 5,000 MiB free VRAM. It rechecks VRAM after acquiring the lock. A typed CUDA OOM can trigger one sequential retry. These thresholds are a single-laptop heuristic.
+
+## Longer Wan sequence
+
+[33-frame sailboat](samples/sailing33.mp4) · [raw measurements](samples/sailing33.json)
+
+Wan 2.1 1.3B Q4_K_M, Soft, 480 × 272, 33 frames at 16 fps, 30 steps, seed 123, Reduce enabled. Full generation and export took 120.062 seconds with 4,814 MiB peak sampled device usage and 3,093 MiB sampled engine RSS. The earlier attempt stopped at the 4,500 MiB host headroom check. The successful run used the same guard.
+
+Prompt: “A single small red sailboat with a white triangular sail travels smoothly from left to right on a blue lake. A gentle wake follows the boat. Stationary wide camera, stable distant wooded shoreline, bright natural daylight, realistic photography.”
+
+The foreground boat stayed recognizable. The centroid of pixels with red above 150, green below 95 and blue below 125 shifted 14.50 pixels left, opposite the requested direction. Maximum adjacent horizontal change was 1.93 pixels. This is a single shot with a distinctive subject. Color tracking is sensitive to reflections and does not establish general identity preservation.

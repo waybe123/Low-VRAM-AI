@@ -85,10 +85,27 @@ def run(a):
         if a.mode in ("Video","Animate"):
             from diffusers import AnimateDiffPipeline, MotionAdapter, EulerDiscreteScheduler
             from safetensors.torch import load_file
-            adapter = MotionAdapter().half()
-            adapter.load_state_dict(load_file(a.input))
+            from accelerate import init_empty_weights
+            from diffusers import UNet2DConditionModel,UNetMotionModel
+            # Assemble one motion network from the original tensor storage. Constructing
+            # an initialized FP32 motion UNet here would temporarily double the weights.
+            base=UNet2DConditionModel.from_pretrained(a.model,subfolder="unet",local_files_only=True,
+                variant="fp16",use_safetensors=True,torch_dtype=torch.float16)
+            with init_empty_weights(include_buffers=False):
+                adapter=MotionAdapter()
+            adapter.load_state_dict(load_file(a.input),strict=True,assign=True)
+            adapter.half()
+            with init_empty_weights(include_buffers=False):
+                motion=UNetMotionModel.from_unet2d(base,adapter,load_weights=False)
+            state=base.state_dict()
+            extra=adapter.state_dict()
+            if state.keys() & extra.keys(): raise ValueError("Overlapping motion weights")
+            state.update(extra)
+            motion.load_state_dict(state,strict=True,assign=True)
+            motion.eval().half()
             cls = AnimateDiffPipeline
-            kwargs["motion_adapter"] = adapter
+            kwargs.update(unet=motion,motion_adapter=None)
+            del state,extra,base,adapter
             opts.update(num_frames=a.frames,guidance_scale=1.)
             if a.mode=="Animate":
                 from diffusers import AnimateDiffVideoToVideoPipeline
@@ -117,6 +134,9 @@ def run(a):
                                        local_files_only=True,use_safetensors=True)
                 pipe.set_adapters(["local"],adapter_weights=[a.scale])
         if a.policy == "resident":
+            if a.mode in ("Video","Animate"):
+                pipe.vae.enable_slicing()
+                pipe.vae.enable_tiling()
             pipe.to("cuda")
         else:
             pipe.vae.enable_slicing()

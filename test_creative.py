@@ -40,3 +40,15 @@ class CreativeTests(unittest.TestCase):
     def test_wan_limits(self):
         with self.assertRaises(ValueError):
             wan.render("unused","unused","unused","text","unused",guidance=0)
+
+    def test_resident_video_plan(self):
+        self.assertEqual(runtime.video_policy(dict(free=5200,available=4200),512,320,16),"resident")
+        for free,ram,w,h in [(4800,4200,512,320),(5400,6500,512,320),(5400,4500,512,512)]:
+            self.assertEqual(runtime.video_policy(dict(free=free,available=ram),w,h,16),"offload")
+
+    def test_resident_fallback(self):
+        failure=CompletedProcess([],42,"",json.dumps({"error":"cuda_oom","peak_mib":5000}))
+        with patch.object(runtime,"reservation",nullcontext),patch.object(runtime,"hardware",return_value={"free":5200}),patch.object(
+                runtime,"launch",side_effect=[failure,CompletedProcess([],0,"ok","")]) as launch:
+            self.assertEqual(runtime.run_worker(["worker"],"Video",first_policy="resident"),"ok")
+            self.assertEqual([call.args[0][-1] for call in launch.call_args_list],["resident","sequential"])

@@ -1,6 +1,6 @@
 # Validation on 2026-12-17
 
-Windows Python 3.12, python -m unittest -v. 46 tests, 46 passed, zero failures, errors or skips. The API regression was repeated 30 times separately after correcting connection resets. These repetitions are excluded from the count.
+Windows Python 3.12, python -m unittest -v. 48 tests, 48 passed, zero failures, errors or skips. The API regression was repeated 30 times separately after correcting connection resets. These repetitions are excluded from the count.
 
 | Integration check | Observed outcome |
 |---|---|
@@ -28,7 +28,7 @@ check_creative.py invokes the desktop with a temporary settings path, paints a m
 
 ## Windows isolation and hardening
 
-A fresh offline Windows Sandbox (10.0.26100.10075, 1024 × 768) ran the extracted production EXE twice with a staged starter and private CRT wheel. The system-only PATH had no Python. The first separate frozen UI test passed chat and recall but failed image control visibility. After adding a scrollable workspace and processing pending Tk events the second guest passed all 11 task checks, starter, reset and cached Qwen selection. Both ran as System in a non-interactive session. This does not cover a normal account, SmartScreen prompts or live downloads in the guest. A later change to the optional filter skips identical neighbors. The guest did not run that video path.
+A fresh offline Windows Sandbox (10.0.26100.10075, 1024 × 768) ran the extracted production EXE twice with a staged starter and private CRT wheel. The system-only PATH had no Python. The first separate frozen UI test passed chat and recall but failed image control visibility. After adding a scrollable workspace and processing pending Tk events the second guest passed all 11 task checks, starter, reset and cached Qwen selection. Both ran as System in a non-interactive session. This does not cover a normal account, SmartScreen prompts or live downloads in the guest. Subsequent changes cover the optional filter, loading strategy and video controls. This Sandbox run predates these changes. The guest did not run the GPU path.
 
 A new local user directory installed media dependencies with required hashes, a shared uv cache and the existing driver. A separate deliberately incorrect psutil digest was rejected. Archive tests cover links, reserved names and case collisions. Loopback tests reject duplicate authentication, ambiguous length and browser requests. Native security review remains incomplete.
 

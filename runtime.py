@@ -297,7 +297,14 @@ if __name__=="__main__":
     args=p.parse_args()
     print(json.dumps(dict(host=hardware(),runs=[chat(args.model,args.prompt,b) for b in (512,128)]),indent=2))
 
-def run_worker(cmd,task,report=lambda message: None,cancel=None,progress=None):
+def video_policy(info,width,height,frames):
+    """Conservative range of the resident 512 by 320 laptop trial."""
+    if (3600<=info["available"]<6000 and info["free"]>=5000
+            and width*height<=512*320 and max(width,height)<=512 and frames<=16):
+        return "resident"
+    return "offload"
+
+def run_worker(cmd,task,report=lambda message: None,cancel=None,progress=None,first_policy="offload"):
     """Only retry a typed CUDA allocation failure. Preserve inputs and allocator limit."""
     if __package__: from .installer import native_env
     else: from installer import native_env
@@ -307,7 +314,12 @@ def run_worker(cmd,task,report=lambda message: None,cancel=None,progress=None):
         env["LVA_MEDIA_PROMPT"]=cmd[5]
         cmd[5]="@local-prompt"
     with reservation():
-        for policy in ("offload","sequential"):
+        if first_policy not in ("offload","resident"):
+            raise ValueError("Unknown initial memory policy")
+        if first_policy=="resident" and hardware()["free"]<5000:
+            first_policy="offload"
+            if progress: progress("VRAM changed • using component offload")
+        for policy in (first_policy,"sequential"):
             result=launch([*cmd,"--policy",policy],capture_output=True,cancel=cancel,progress=progress,timeout=1800,env=env,
                                   encoding="utf8",errors="replace",creationflags=0x08000000)
             if not result.returncode: return result.stdout

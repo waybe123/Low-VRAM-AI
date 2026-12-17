@@ -6,7 +6,7 @@ from installer import WAN,install_wan
 import json,sys,os,queue,subprocess,time
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
-from runtime import hardware,plan,chat,speak,tune,run_worker
+from runtime import hardware,plan,chat,speak,tune,run_worker,video_policy
 from installer import install,CUDA,MEDIA,starter,needs_runtime,install_runtime
 
 if len(sys.argv) in (3,4) and sys.argv[1]=="--verify":
@@ -132,7 +132,7 @@ def refresh(*_):
     path.set(models.get(kind,""))
     if "controls" in globals():
         allowed={"Size":("Video","Image","Inpaint","Remix","Wan","Animate"),"Seed":("Image","Inpaint","Remix","Video","Animate","Wan"),
-                 "Frames":("Video","Animate"),"FPS":("Video","Animate","Wan"),"Cache":("Chat",),"Profile":("Wan",),"Flicker":("Wan","Video","Animate")}
+                 "Frames":("Video","Animate"),"Wan frames":("Wan",),"FPS":("Video","Animate","Wan"),"Cache":("Chat",),"Profile":("Wan",),"Flicker":("Wan","Video","Animate")}
         for key,item in controls.items():
             control_groups[key].pack_forget()
             if kind in allowed[key]: control_groups[key].pack(side="left")
@@ -153,7 +153,7 @@ def refresh(*_):
         Animate="SD 1.5 folder • choose Lightning adapter and then a reference image",
         Vision="SmolVLM folder • enter a question, then choose a picture",
         Transcribe="Whisper Tiny English folder • audio up to 30 minutes • TXT + segment SRT",
-        Wan="Wan 2.1   /   17 frames   •   Tiled saves memory. Soft and Detail use 30 steps.",
+        Wan="Wan 2.1   /   Experimental   •   Tiled saves memory. Soft and Detail use 30 steps.",
         Speech="Windows system voice • no model file required")[kind])
     if "image_btn" in globals():
         if kind in ("Image","Inpaint","Remix"):
@@ -236,7 +236,7 @@ def run(kind,model,text,source,reference,device,advanced):
                 output=dest.with_suffix(".mp4")
                 events.put("Wan 2.1 • loading text encoder and video model")
                 profile=advanced["Profile"]
-                metrics=wan.render(WAN/"sd-cli.exe",model,python,text,output,width=w,height=h,
+                metrics=wan.render(WAN/"sd-cli.exe",model,python,text,output,width=w,height=h,frames=int(advanced["Wan frames"]),
                     seed=int(advanced["Seed"]),fps=int(advanced["FPS"]),steps=24 if profile=="Tiled" else 30,cancel=cancel,
                     quality=profile!="Tiled",stabilize=advanced["Flicker"]=="Reduce",guidance=3.5 if profile=="Soft" else 5.)
                 events.put(f"{metrics['seconds']} s • {metrics['device_MiB']} MiB device usage")
@@ -262,7 +262,9 @@ def run(kind,model,text,source,reference,device,advanced):
             if reference: cmd.extend(["--reference",reference])
             w,h=map(int,advanced["Size"].split("x"))
             frames=int(advanced["Frames"]) if kind in ("Video","Animate") else 1
-            guess=observations.estimate(kind,"offload",w,h,frames)
+            policy=video_policy(hardware(),w,h,frames) if kind=="Video" else "offload"
+            if policy=="resident": events.put("Limited host RAM • keeping video weights on GPU")
+            guess=observations.estimate(kind,policy,w,h,frames)
             events.put(f"Estimated GPU budget • {guess} MiB including margin")
             with tempfile.TemporaryDirectory() as scratch:
                 if kind=="Inpaint":
@@ -270,7 +272,7 @@ def run(kind,model,text,source,reference,device,advanced):
                     advanced["Mask"].save(maskfile)
                     cmd.extend(["--mask",str(maskfile)])
                 text=run_worker(cmd,kind,lambda failure:events.put(
-                    f"CUDA memory exhausted at {failure['peak_mib']} MiB peak • retrying sequential offload"),cancel=cancel,progress=events.put)
+                    f"CUDA memory exhausted at {failure['peak_mib']} MiB peak • retrying sequential offload"),cancel=cancel,progress=events.put,first_policy=policy)
             lines=[line for line in text.splitlines() if not line.startswith("STAGE ")]
             readings=json.loads(lines[-1])
             observations.observe(readings)
@@ -437,7 +439,7 @@ advanced.pack(fill="x",padx=28,pady=6)
 controls={}
 control_groups={}
 for key,values in {"Size":["Auto","384x384","512x512","512x320","320x512"],"Seed":["42","7","123","2026"],
-                   "Frames":["16","8"],"FPS":["4","8","12"],"Cache":["f16","q8_0"],"Profile":["Tiled","Soft","Detail"],"Flicker":["Off","Reduce"]}.items():
+                   "Frames":["16","8"],"Wan frames":["17","33"],"FPS":["4","8","12","16"],"Cache":["f16","q8_0"],"Profile":["Tiled","Soft","Detail"],"Flicker":["Off","Reduce"]}.items():
     group=control_groups[key]=tk.Frame(advanced,bg=bg)
     tk.Label(group,text=key,bg=bg,fg="#a9bcd1").pack(side="left",padx=4)
     item=ttk.Combobox(group,state="readonly",values=values,width=max(len(x) for x in values)+1)

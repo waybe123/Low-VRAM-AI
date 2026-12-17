@@ -11,3 +11,4 @@ Project source is MIT. Dependency licenses and model terms remain separate. No m
 * Experimental [Wan](https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B) uses separate GGUF conversions, text encoder and VAE listed in catalog.json. Check the terms of each upstream distribution and [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) before use or redistribution.
 
 * [LCM LoRA for SD 1.5](https://huggingface.co/latent-consistency/lcm-lora-sdv1-5) lists OpenRAIL++ terms. Review them and the underlying model license before use. The optional media environment installs [PEFT](https://github.com/huggingface/peft). Local adapters retain their owners' terms.
+* [OpenCV](https://opencv.org/license/) provides optional CPU optical flow through opencv-python-headless. Review the distributed wheel notices and included codec terms.

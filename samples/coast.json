@@ -1,0 +1,31 @@
+{
+  "mode": "Video",
+  "policy": "resident",
+  "size": 512,
+  "steps": 4,
+  "stabilize": true,
+  "scheduler": "default",
+  "lora_scale": null,
+  "width": 512,
+  "height": 320,
+  "seed": 7,
+  "frames": 16,
+  "phase_elapsed_s_peak_allocated_MiB": {
+    "init": [
+      0.096,
+      0
+    ],
+    "loaded": [
+      10.933,
+      2934
+    ],
+    "denoised": [
+      14.921,
+      3600
+    ],
+    "finished": [
+      21.637,
+      3341
+    ]
+  }
+}
