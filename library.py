@@ -68,7 +68,9 @@ def _transfer(url,record,base,report,cancel):
     if offset>total: raise ValueError("Oversized partial file")
     if offset<total:
         req=urllib.request.Request(url,headers={"Range":f"bytes={offset}-"} if offset else {})
-        with urllib.request.urlopen(req,timeout=60) as response:
+        if __package__: from .installer import tls_context
+        else: from installer import tls_context
+        with urllib.request.urlopen(req,timeout=60,context=tls_context()) as response:
             if response.status==206:
                 if not response.headers.get("Content-Range","").startswith(f"bytes {offset}-"):
                     raise ValueError("Invalid resume offset")

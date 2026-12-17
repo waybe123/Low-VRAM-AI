@@ -11,7 +11,7 @@ On a 6 GiB RTX 3060 Laptop GPU, sequential CPU offload reduced peak SD 1.5 tenso
 ## Start on Windows
 
 1. Extract the **entire ZIP** and open **Low-VRAM-AI.exe**. Choose an output folder in Setup. Leave Windows protections enabled.
-2. Choose **Get starter chat model** to download Qwen2.5 0.5B (491 MB) or browse to a trusted GGUF. The CPU path needs no CUDA toolkit. Current source offers a per-user Visual C++ repair if libraries are missing.
+2. Choose **Get starter chat model** to download Qwen2.5 0.5B (491 MB) or browse to a trusted GGUF. The CPU path needs no CUDA toolkit. In the current source, starter setup also offers missing Visual C++ support files (2.1 MB) in the same confirmation. Setup installs them only for the application.
 3. Enter a prompt and click **Queue job**. In current source, selecting **cuda** prompts for missing chat support. A media job also offers installation and then continues automatically. For optional image, video, vision and transcription jobs, use **Install media** and allow 14 GiB free space plus weights. The compatible driver is a separate prerequisite.
 
 ![Windows desktop application](desktop.png)

@@ -14,14 +14,34 @@ PACKS = [
 UV = ("https://github.com/astral-sh/uv/releases/download/0.13.16/uv-x86_64-pc-windows-msvc.zip",
       "340717c4fb84fe07e4ffe8fa44c2108626992f7a0c8607dfe780ff7cb915c351")
 
+def tls_context():
+    # A fresh Windows installation can have an incomplete root store.
+    import ssl,certifi
+    context=ssl.create_default_context()
+    context.load_verify_locations(cafile=certifi.where())
+    return context
+
+def archive_limit(spec):
+    if spec==PACKS[0]: return 377856069
+    if spec==PACKS[1]: return 391443627
+    if spec==VULKAN: return 32695812
+    return 64*2**20
+
 def fetch(spec,folder,report,local=None,cancel=None):
     url,digest=spec
     archive=local or folder/"package.zip"
     if not local:
-        with urllib.request.urlopen(url,timeout=90) as source, archive.open("wb") as out:
+        # Stop even a chunked response before it can exhaust the setup drive.
+        limit=archive_limit(spec)
+        with urllib.request.urlopen(url,timeout=90,context=tls_context()) as source, archive.open("wb") as out:
+            if int(source.headers.get("Content-Length","0"))>limit:
+                raise ValueError("Dependency download exceeds budget")
             size=0
+            received=0
             while block:=source.read(1024*1024):
                 if cancel and cancel.is_set(): raise InterruptedError("Setup cancelled")
+                received+=len(block)
+                if received>limit: raise ValueError("Dependency download exceeds budget")
                 out.write(block)
                 size+=1
                 if size%50==0: report(f"Downloaded {size} MiB of {url.split('/')[-1]}")
@@ -158,7 +178,7 @@ def install_runtime(archive=None):
     if archive:
         payload=Path(archive).read_bytes()
     else:
-        with urllib.request.urlopen(CRT_URL,timeout=60) as source:
+        with urllib.request.urlopen(CRT_URL,timeout=60,context=tls_context()) as source:
             payload=source.read(2052034)
     if hashlib.sha256(payload).hexdigest()!=CRT_SHA:
         raise ValueError("Unexpected Visual C++ support package checksum")

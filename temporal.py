@@ -21,12 +21,16 @@ def align(current,nearby):
     aligned=warp(nearby).astype(np.float32)
     difference=np.abs(aligned-current).mean(axis=2)
     valid=(coords[:,:,0]>=0)&(coords[:,:,0]<w-1)&(coords[:,:,1]>=0)&(coords[:,:,1]<h-1)
-    if np.median(difference)>32:
+    median=float(np.median(difference))
+    if median>32:
         return aligned,np.zeros((h,w,1),np.float32)
     # Reject unreliable matches, occlusion, and collisions near image boundaries.
     confidence=np.exp(-disagreement/1.5-np.square(difference/22))*valid
     # Do not erase subtle motion when the shot is already temporally quiet.
-    confidence*=np.clip(np.mean(difference)/12,.22,1.)
+    # When most pixels agree, isolated differences may be the only moving
+    # subject. Avoid letting that subject raise the blend across the shot.
+    quiet=np.clip((median-2.)/5.,0.,1.)
+    confidence*=np.clip(np.mean(difference)/12,.22,1.)*(.12+.88*quiet**2)
     return aligned,confidence[:,:,None]
 
 def smooth(frames):

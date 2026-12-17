@@ -104,3 +104,21 @@ class SecurityTests(unittest.TestCase):
         with patch.object(Path,"lstat",check):
             with self.assertRaisesRegex(ValueError,"link"):
                 library.safe(Path("root"),"model.gguf")
+
+    def test_archive_download_limit(self):
+        import io
+        for headers in ({"Content-Length":"9"},{}):
+            response=io.BytesIO(b"oversized")
+            response.headers=headers
+            with tempfile.TemporaryDirectory() as tmp, patch("installer.archive_limit",return_value=8), \
+                    patch("installer.urllib.request.urlopen",return_value=response):
+                with self.assertRaisesRegex(ValueError,"exceeds budget"):
+                    installer.fetch(installer.UV,Path(tmp),lambda _:None)
+                self.assertEqual((Path(tmp)/"package.zip").stat().st_size,0)
+
+    def test_fresh_windows_trust(self):
+        import ssl
+        ctx=installer.tls_context()
+        self.assertTrue(ctx.check_hostname)
+        self.assertEqual(ctx.verify_mode,ssl.CERT_REQUIRED)
+        self.assertGreater(ctx.cert_store_stats()["x509_ca"],0)

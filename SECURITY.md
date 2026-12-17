@@ -18,3 +18,5 @@ Before each llama or Wan launch, the runtime verifies the selected executable an
 Maintainers can regenerate native_pins.py with python lock_native.py ARCHIVE_DIRECTORY CRT_WHEEL using the original b13171 CPU and CUDA archive names plus the pinned Vulkan archive saved as sd.zip. Review the resulting diff before updating the pins.
 
 Image ranking accepts a local ViT-B-32 safetensors file. It loads tensors directly into the fixed architecture with strict key matching. This avoids checkpoint format autodetection. Imported weights and decoder inputs must still come from trusted sources. The catalog rejects linked download roots as well as linked path components.
+
+For the starter model and backend archives the desktop uses default TLS certificate and hostname verification with additional CA certificates from the pinned certifi package. This covers fresh Windows installations with incomplete root stores. Update the package as part of release maintenance. Setup limits the compressed download size of CUDA, Vulkan and uv archives before writing each block, including responses without a Content-Length. SHA-256 and extraction checks still apply.

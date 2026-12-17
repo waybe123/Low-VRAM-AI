@@ -49,8 +49,12 @@ def main():
         with patch.object(app.messagebox,"askyesno",confirm):
             wait(lambda _:any(isinstance(w,tk.Toplevel) for w in root.winfo_children()))
             if "starter" in sys.argv:
+                import installer
+                missing=installer.needs_runtime()
                 press(root,"Get starter")
                 wait(lambda s:"Verified Qwen" in s)
+                if installer.needs_runtime(): raise RuntimeError("Starter did not prepare CPU support")
+                record("runtime",dict(required=missing,private=installer.CRT.is_dir(),window=root.state()))
                 app.prompt.delete("1.0","end")
                 app.prompt.insert("1.0","What is two plus two?")
                 app.device.set("cpu")

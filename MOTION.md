@@ -4,7 +4,11 @@ Choose Text to video, Animate image or Wan 2.1. Select **Flicker → Reduce** fo
 
 The filter follows motion in each direction using Farnebäck optical flow. A three-frame window combines adjacent RGB samples only when displacement, brightness and reverse motion agree. It reduces blending near edges and in quiet shots. Each calculation starts from unfiltered frames. This avoids accumulating a trail across the whole clip. Hard cuts with large differences skip blending. The algorithm neither synthesizes new frames nor fixes duplicate subjects or deformed geometry.
 
-## Evidence
+## Quiet scenes
+
+The current filter uses median alignment error to reduce blending when the background is quiet. A small moving subject can otherwise raise the average difference and trigger excessive smoothing. In [five matched encode pairs](samples/quiet-motion.json) the Wan boat lost 2.70% of its estimated p90 displacement, down from 38.45% with the earlier filter. Motion loss dropped from 12.40% to 2.61% on cat-hq and from 12.82% to 2.31% on boats. The waterfall changed by +0.88%. Motion-aligned luminance error fell by 3.62–18.06% across the five pairs. Applying a second pass to an already filtered reference cat clip (lowcat) still lost 13.44% of estimated displacement. Use one pass at most. These scores do not measure identity or restore a damaged frame.
+
+## Earlier filter evidence
 
 [Measurements](samples/motion.json) cover 11 previously generated clips and 180 source frames. For every clip study_motion.py decoded the original and made two MP4s at quality 9 with matched dimensions, duration and frame rate. One encode had filtering enabled. Measurements use the decoded pair, including compression effects. They do not compare fresh generations.
 

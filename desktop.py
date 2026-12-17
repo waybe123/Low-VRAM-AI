@@ -545,12 +545,18 @@ def welcome():
             location.config(text=folder)
     button(dialog,"Save local hardware report",export_hardware).pack(pady=6)
     def download():
+        repair=needs_runtime()
+        extra=" Also install 2.1 MB of verified Visual C++ support files from PyPI for this app." if repair else ""
         if not messagebox.askyesno("Download starter model",
-            "Download Qwen2.5 0.5B Instruct Q4_K_M from Hugging Face? 491 MB, Apache 2.0. Small models can produce inaccurate answers.",parent=dialog): return
+            "Download Qwen2.5 0.5B Instruct Q4_K_M from Hugging Face? 491 MB, Apache 2.0. Small models can produce inaccurate answers."+extra,parent=dialog): return
         choose(None)
         def task():
             cancel.clear()
-            try: events.put(starter(models.get("output",home),events.put,cancel))
+            try:
+                if repair:
+                    events.put("Installing Visual C++ support…")
+                    install_runtime()
+                events.put(starter(models.get("output",home),events.put,cancel))
             except Exception as e: events.put("Download failed • "+str(e))
         events.put("Downloading Qwen…")
         jobs.submit(task)
@@ -559,7 +565,7 @@ def welcome():
         if kind: install_click(kind)
         if not settings.exists(): save()
     for text,color in [("Start with a local model",mint),
-        ("CPU chat and Windows speech are ready. You can add NVIDIA support now or later.", "white"),
+        ("Starter setup includes Visual C++ support." if needs_runtime() else "CPU chat and Windows speech are ready. You can add NVIDIA support now or later.", "white"),
         (status.cget("text"),mint),
         ("Browse for local weights or get Qwen for chat. Media requires NVIDIA and separate model files.", "white"),
         ("Media models • SD 1.5, AnimateDiff-Lightning, SmolVLM and Whisper Tiny English", "white")]:

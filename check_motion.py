@@ -27,6 +27,14 @@ class MotionTests(unittest.TestCase):
         before=np.array(frames,dtype=float)
         after=np.array(list(smooth(frames)),dtype=float)
         self.assertLess(np.std(after),np.std(before))
+    def test_quiet_scene_local_change(self):
+        # A low-contrast moving feature should survive a mostly static shot.
+        a=np.full((96,128,3),100,np.uint8)
+        b=a.copy()
+        b[35:55,48:68]=112
+        mid=list(smooth([a,b,a]))[1]
+        self.assertGreaterEqual(int(mid[45,58,0]),111)
+
     def test_refuse_resize(self):
         with self.assertRaises(ValueError):
             list(smooth([np.zeros((96,n,3),np.uint8) for n in (64,96)]))
