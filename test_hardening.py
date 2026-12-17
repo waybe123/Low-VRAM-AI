@@ -36,7 +36,7 @@ class SecurityTests(unittest.TestCase):
         link.external_attr=0o120777<<16
         self.reject_archive(link)
 
-    def request(self,headers):
+    def request(self,headers,body=b'{"prompt":"test"}',length=None):
         with api.HTTPServer(("127.0.0.1",0),api.Handler) as server, patch.object(api,"chat") as chat:
             server.auth=b"Bearer test"
             server.model="unused"
@@ -45,10 +45,9 @@ class SecurityTests(unittest.TestCase):
             thread.start()
             conn=http.client.HTTPConnection(*server.server_address,timeout=4)
             try:
-                body=b'{"prompt":"test"}'
                 conn.putrequest("POST","/chat")
                 conn.putheader("Authorization","Bearer test")
-                conn.putheader("Content-Length",str(len(body)))
+                conn.putheader("Content-Length",length or str(len(body)))
                 for key,value in headers: conn.putheader(key,value)
                 conn.endheaders(body)
                 response=conn.getresponse()
@@ -66,3 +65,10 @@ class SecurityTests(unittest.TestCase):
     def test_body_framing(self):
         self.assertEqual(self.request([("Transfer-Encoding","")]),400)
         self.assertEqual(self.request([("Content-Length","17")]),400)
+    def test_json_encoding(self):
+        for body in (b'{"prompt":"a","prompt":"b"}',br'{"prompt":"\udfff"}',
+                     '{"prompt":"hello"}'.encode('utf-16')):
+            self.assertEqual(self.request([],body),400)
+    def test_length_format(self):
+        for length in ("+17","1_7"):
+            self.assertEqual(self.request([],length=length),400)

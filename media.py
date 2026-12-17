@@ -110,8 +110,17 @@ def run(a):
             if a.mode=="Animate":
                 from diffusers import AnimateDiffVideoToVideoPipeline
                 cls=AnimateDiffVideoToVideoPipeline
+                if a.preserve:
+                    class ReferencePipeline(AnimateDiffVideoToVideoPipeline):
+                        def encode_video(self,video,generator,decode_chunk_size=16):
+                            # The input is one repeated still. Share the posterior mode,
+                            # leaving independent scheduler noise to drive the motion.
+                            z=self.vae.encode(video[:1]).latent_dist.mode()
+                            return z.expand(len(video),-1,-1,-1)
+                    cls=ReferencePipeline
                 opts.pop("num_frames")
-                opts.update(video=[Image.open(a.reference).convert("RGB")]*a.frames,strength=0.8)
+                opts.update(video=[Image.open(a.reference).convert("RGB")]*a.frames,strength=.16 if a.preserve else .8,
+                            enforce_inference_steps=a.preserve)
         pipe = cls.from_pretrained(a.model, local_files_only=True, use_safetensors=True,
             variant="fp16",torch_dtype=torch.float16,**kwargs)
         if a.mode in ("Video","Animate"):
@@ -173,7 +182,7 @@ def run(a):
             output.save(a.output)
     mark("finished")
     print(json.dumps(dict(mode=a.mode,policy=a.policy,size=a.size,steps=a.steps,
-                          stabilize=a.stabilize,scheduler=a.scheduler,lora_scale=a.scale if a.lora else None,
+                          preserve=a.preserve,stabilize=a.stabilize,scheduler=a.scheduler,lora_scale=a.scale if a.lora else None,
                           width=a.width or a.size,height=a.height or a.size,seed=a.seed,
                           frames=a.frames if a.mode in ("Video","Animate") else 1,
                           phase_elapsed_s_peak_allocated_MiB=stages)))
@@ -183,6 +192,7 @@ if __name__ == "__main__":
     for field in ["mode","model","prompt","output"]: p.add_argument(field)
     p.add_argument("--limit-mib",type=int,help="PyTorch allocator ceiling for reproducible pressure tests")
     p.add_argument("--input")
+    p.add_argument("--preserve",action="store_true")
     p.add_argument("--reference")
     p.add_argument("--mask")
     p.add_argument("--lora")
@@ -199,6 +209,7 @@ if __name__ == "__main__":
     p.add_argument("--width",type=int,choices=range(256,769,64))
     args=p.parse_args()
     if args.mode=="Inpaint" and (not args.input or not args.mask): p.error("Inpaint requires --input and --mask")
+    if args.preserve and args.mode!="Animate": p.error("Preserve requires Animate")
     if not 1<=args.steps<=80: p.error("Choose 1 to 80 steps")
     if args.mode in ("Video","Animate") and (args.lora or args.scheduler!="default"):
         p.error("Video uses a dedicated motion adapter and scheduler")

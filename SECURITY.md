@@ -10,3 +10,5 @@ Chat sends prompts through short-lived local files. Media workers inherit a temp
 
 Run audit.py to inspect pinned package versions against PyPI advisory metadata. A null entry means lookup failed. This cannot detect every vulnerable native component, malicious model or undisclosed defect.
 Experimental Wan executes a separate Vulkan backend. Check its origin and the model sources in catalog.json. Media installation requires SHA-256 hashes for compatible Windows CPython 3.12 wheels, including the CUDA wheels. lock_wheels.py regenerates these pins from public package indices for maintainer review. Hashes do not establish publisher identity or audit packages already installed. The version audit excludes native backends and drivers.
+
+The loopback handler checks origin and bearer headers before reading POST data. It requires one decimal Content-Length and UTF-8 JSON, rejects repeated field names and refuses prompts with unpaired surrogates. The socket timeout still permits a slow client to delay other local requests.

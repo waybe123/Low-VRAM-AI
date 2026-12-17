@@ -3,6 +3,11 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import json, os, secrets, sys
 from runtime import chat
 
+def unique_fields(pairs):
+    data=dict(pairs)
+    if len(data)!=len(pairs): raise ValueError("Duplicate JSON field")
+    return data
+
 class Handler(BaseHTTPRequestHandler):
     def setup(self):
         super().setup()
@@ -10,13 +15,6 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
     def do_POST(self):
         self.connection.settimeout(10)
-        try:
-            n=int(self.headers.get("Content-Length","0"))
-            if "Transfer-Encoding" in self.headers or len(self.headers.get_all("Content-Length",[]))!=1: raise ValueError()
-            if not 0<n<=16384: raise ValueError()
-            body=self.rfile.read(n)
-            if len(body)!=n: raise ValueError()
-        except (ValueError,OSError): return self.send_error(400)
         if self.path!="/chat" or "Origin" in self.headers or "Sec-Fetch-Site" in self.headers:
             return self.send_error(403)
         if len(self.headers.get_all("Authorization",[]))!=1:
@@ -24,8 +22,18 @@ class Handler(BaseHTTPRequestHandler):
         if not secrets.compare_digest(self.headers.get("Authorization","").encode(),self.server.auth):
             return self.send_error(401)
         try:
-            prompt=json.loads(body)["prompt"]
+            length=self.headers.get("Content-Length","")
+            if not length.isascii() or not length.isdecimal(): raise ValueError()
+            n=int(length)
+            if "Transfer-Encoding" in self.headers or len(self.headers.get_all("Content-Length",[]))!=1: raise ValueError()
+            if not 0<n<=16384: raise ValueError()
+            body=self.rfile.read(n)
+            if len(body)!=n: raise ValueError()
+        except (ValueError,OSError): return self.send_error(400)
+        try:
+            prompt=json.loads(body.decode("utf-8"),object_pairs_hook=unique_fields)["prompt"]
             if not isinstance(prompt,str) or "\x00" in prompt or not prompt.strip(): raise ValueError()
+            prompt.encode("utf-8")
         except (ValueError,TypeError,KeyError,RecursionError): return self.send_error(400)
         try: data=json.dumps(chat(self.server.model,prompt)).encode()
         except Exception: return self.send_error(503)

@@ -44,3 +44,9 @@ Wan 2.1 1.3B Q4_K_M, Soft, 480 × 272, 33 frames at 16 fps, 30 steps, seed 123, 
 Prompt: “A single small red sailboat with a white triangular sail travels smoothly from left to right on a blue lake. A gentle wake follows the boat. Stationary wide camera, stable distant wooded shoreline, bright natural daylight, realistic photography.”
 
 The foreground boat stayed recognizable. The centroid of pixels with red above 150, green below 95 and blue below 125 shifted 14.50 pixels left, opposite the requested direction. Maximum adjacent horizontal change was 1.93 pixels. This is a single shot with a distinctive subject. Color tracking is sensitive to reflections and does not establish general identity preservation.
+
+### Animate a still with less drift
+
+Choose Animate image, Still → Keep, a reference close to the selected aspect ratio and an appropriate Lightning adapter. Try 448x256, 16 frames, 8 FPS, Flicker → Reduce for a landscape still. The SDK accepts preserve=True and the worker accepts --preserve. Free retains the existing settings. Keep encodes one VAE posterior mode, shares that starting point across frames, and uses independent noise with strength 0.16 and the full requested step count. The two-step adapter produced subtle motion in one cat trial.
+
+On one generated cat still, 4-step seed 7, identical prompt and filtering, decoded mean absolute BGR error from the resized input fell from 57.04 to 14.33 on a 0–255 scale. Mean DIS optical flow fell from 12.58 to 1.54 pixels per frame. All 16 decoded frames differed in both clips. The free result had severe color artifacts. Keep retained more facial structure but showed fur artifacts and incomplete head motion. Pixel agreement cannot establish identity. A second test with the 2-step adapter and seed 42 measured 8.88 and 0.69. More subjects, poses and longer shots remain unverified.

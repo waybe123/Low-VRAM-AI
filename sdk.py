@@ -5,7 +5,7 @@ from .runtime import hardware, plan, budget, chat, speak, tune, run_worker
 from .installer import MEDIA, install, starter
 from .benchmark import measure, frontier
 
-def media(task,model,prompt,output,*,source=None,reference=None,mask=None,lora=None,scale=1.,scheduler="default",steps=None,stabilize=False):
+def media(task,model,prompt,output,*,source=None,reference=None,mask=None,lora=None,scale=1.,scheduler="default",steps=None,stabilize=False,preserve=False):
     """Run the per-user CUDA backend with local weights."""
     if task not in ("Image","Inpaint","Remix","Rank","Vision","Transcribe","Video","Animate"):
         raise ValueError("Unknown media task")
@@ -16,6 +16,7 @@ def media(task,model,prompt,output,*,source=None,reference=None,mask=None,lora=N
     cmd=[MEDIA/"Scripts/python.exe","-I",Path(__file__).with_name("media.py"),
          task,str(model),prompt,str(output),"--steps",str(steps or (2 if task in ("Video","Animate") else 4 if scheduler=="lcm" else 12))]
     if stabilize and task in ("Video","Animate"): cmd.append("--stabilize")
+    if preserve: cmd.append("--preserve")
     if source: cmd.extend(["--input",str(source)])
     if reference: cmd.extend(["--reference",str(reference)])
     if mask: cmd.extend(["--mask",str(mask)])

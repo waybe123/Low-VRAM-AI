@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "low-vram-ai"
-version = "0.3.0rc3"
+version = "0.3.0rc4"
 requires-python = ">=3.11"
 dependencies = ["psutil>=7.0"]
 description = "Windows local inference and memory planning SDK"

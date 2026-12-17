@@ -132,7 +132,7 @@ def refresh(*_):
     path.set(models.get(kind,""))
     if "controls" in globals():
         allowed={"Size":("Video","Image","Inpaint","Remix","Wan","Animate"),"Seed":("Image","Inpaint","Remix","Video","Animate","Wan"),
-                 "Frames":("Video","Animate"),"Wan frames":("Wan",),"FPS":("Video","Animate","Wan"),"Cache":("Chat",),"Profile":("Wan",),"Flicker":("Wan","Video","Animate")}
+                 "Frames":("Video","Animate"),"Wan frames":("Wan",),"FPS":("Video","Animate","Wan"),"Cache":("Chat",),"Profile":("Wan",),"Still":("Animate",),"Flicker":("Wan","Video","Animate")}
         for key,item in controls.items():
             control_groups[key].pack_forget()
             if kind in allowed[key]: control_groups[key].pack(side="left")
@@ -259,6 +259,7 @@ def run(kind,model,text,source,reference,device,advanced):
                 cmd.extend(["--fps",advanced["FPS"],"--frames",advanced["Frames"]])
                 if advanced["Flicker"]=="Reduce": cmd.append("--stabilize")
             if source: cmd.extend(["--input",source])
+            if kind=="Animate" and advanced["Still"]=="Keep": cmd.append("--preserve")
             if reference: cmd.extend(["--reference",reference])
             w,h=map(int,advanced["Size"].split("x"))
             frames=int(advanced["Frames"]) if kind in ("Video","Animate") else 1
@@ -438,8 +439,8 @@ advanced=tk.Frame(main,bg=bg)
 advanced.pack(fill="x",padx=28,pady=6)
 controls={}
 control_groups={}
-for key,values in {"Size":["Auto","384x384","512x512","512x320","320x512"],"Seed":["42","7","123","2026"],
-                   "Frames":["16","8"],"Wan frames":["17","33"],"FPS":["4","8","12","16"],"Cache":["f16","q8_0"],"Profile":["Tiled","Soft","Detail"],"Flicker":["Off","Reduce"]}.items():
+for key,values in {"Size":["Auto","384x384","448x256","512x512","512x320","320x512"],"Seed":["42","7","123","2026"],
+                   "Frames":["16","8"],"Wan frames":["17","33"],"FPS":["4","8","12","16"],"Cache":["f16","q8_0"],"Profile":["Tiled","Soft","Detail"],"Still":["Free","Keep"],"Flicker":["Off","Reduce"]}.items():
     group=control_groups[key]=tk.Frame(advanced,bg=bg)
     tk.Label(group,text=key,bg=bg,fg="#a9bcd1").pack(side="left",padx=4)
     item=ttk.Combobox(group,state="readonly",values=values,width=max(len(x) for x in values)+1)
