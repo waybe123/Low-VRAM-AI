@@ -13,3 +13,5 @@ Windows Python 3.12, python -m unittest -v. 26 tests, 26 passed, zero failures, 
 | Version audit | [61 pinned versions](dependency-audit.json) returned empty advisory lists. See [scope](SECURITY.md) |
 
 Integration checks require additional files, hardware or network access and are outside the unit suite. The [remaining gates](ACCEPTANCE.md) include an interactive clean install and a full network setup from the final executable.
+
+In a new user directory with a system-only PATH, the installer module downloaded and verified the private runtime and both CUDA archives. The extracted Windows ZIP then produced a [CUDA answer](network.json). This used the existing host driver and an external starter model. A separate isolated CPU test gave correct answers before and after restart.

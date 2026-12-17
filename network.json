@@ -1,0 +1,1 @@
+{"text": "Two plus two is four. [end of text]", "plan": {"architecture": "qwen2", "layers": 24, "context": 8192, "kv": 96, "weights": 469, "estimated": 1333}, "batch": 128, "backend": "cuda", "gpu_layers": 25, "cache": "f16", "cuda_buffers_MiB": {"model": "373.73", "KV": "96.00", "compute": "77.94"}, "recovery": [], "wall_s": 1.017, "tokens_per_s": 232.1}

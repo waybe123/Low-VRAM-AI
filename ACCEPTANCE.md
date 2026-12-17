@@ -7,7 +7,7 @@ Review date 2026-12-17. The code on main is an engineering build. Keep v1.0.0 cl
 | Hardware discovery | Implemented and verified | CPU RAM and first NVIDIA device on one laptop, local hardware export |
 | First-run starter | Implemented and verified | 491,400,032 bytes, pinned digest, saved selection, CPU and CUDA answers in starter.log |
 | Windows installation | Partially implemented | Offline Sandbox CPU verification after local runtime repair. Interactive guest login failed with 0x80070520. No full cold interactive install test |
-| CUDA setup | Implemented but insufficiently tested | Cached verified archives and GPU offload. Network installation through packaged UI still needs testing |
+| CUDA setup | Implemented but insufficiently tested | Fresh network install via installer module in isolated user directories. Packaged CUDA chat passed. Full GUI setup remains unverified |
 | Media setup | Implemented but insufficiently tested | Managed per-user Python and CUDA installation completed. Installer cancellation takes effect at boundaries |
 | Model catalog | Partially implemented | Five task families plus experimental Wan. Cached components verified and real tokenizer transfer resumed. Full uncached downloads for every family not verified |
 | Storage | Partially implemented | Output and model folder selectable. Backend location fixed. No second physical drive test |

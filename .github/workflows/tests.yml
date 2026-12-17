@@ -25,7 +25,7 @@ jobs:
           $model = (Get-Item *.gguf).FullName
           tar -a -cf portable.zip -C dist Low-VRAM-AI
           $dir = (New-Item -Type Directory 'Temiz Çalışma').FullName
-          tar -xf portable.zip -C $dir
+          Expand-Archive -LiteralPath portable.zip -DestinationPath $dir
           $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"
           foreach ($trial in 1,2) {
             $cwd = (New-Item -Type Directory "$dir\$trial").FullName
