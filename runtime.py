@@ -172,7 +172,22 @@ def chat(path,prompt,batch=None,backend="auto",**options):
     with reservation():
         return _generate(path,prompt,batch,backend,**options)
 
-def _generate(path,prompt,batch,backend,cancel=None,layer_limit=None,kv="f16",context=None,stream_text=None):
+def qwen_dialogue(history,prompt,context):
+    """Format complete turns only, conservatively budgeting one token per UTF-8 byte."""
+    def turn(role,text):
+        clean=text.replace("<|","< |")
+        return f"<|im_start|>{role}\n{clean}<|im_end|>\n"
+    body=turn("user",prompt)+"<|im_start|>assistant\n"
+    limit=context-132
+    if len(body.encode())>limit:
+        raise ValueError("Shorten this message or start a new conversation")
+    for user,answer in reversed(history):
+        pair=turn("user",user)+turn("assistant",answer.removesuffix("[end of text]").strip())
+        if len((pair+body).encode())>limit: break
+        body=pair+body
+    return body
+
+def _generate(path,prompt,batch,backend,cancel=None,layer_limit=None,kv="f16",context=None,stream_text=None,history=()):
     import re,sys
     if __package__: from .installer import CUDA,native_env
     else: from installer import CUDA,native_env
@@ -189,6 +204,12 @@ def _generate(path,prompt,batch,backend,cancel=None,layer_limit=None,kv="f16",co
         if not 512<=context<=config["context"]: raise ValueError("Context exceeds safe plan")
         config["kv"]=(config["kv"]*context+config["context"]-1)//config["context"]
         config["context"]=context
+    mode=["-cnv","-st"]
+    if history:
+        if config["architecture"]!="qwen2":
+            raise ValueError("Conversation history requires Qwen2 chat")
+        prompt=qwen_dialogue(history,prompt,config["context"])
+        mode=["-no-cnv"]
     if kv=="q8_0": config["kv"]=(config["kv"]*17+31)//32
     config["estimated"]=config["weights"]+config["kv"]+768
     if layers<config.get("required_layers",0): raise MemoryError("GPU budget changed. Recheck free memory.")
@@ -211,7 +232,7 @@ def _generate(path,prompt,batch,backend,cancel=None,layer_limit=None,kv="f16",co
             proc=launch([str(gpu if count else exe),"-m",str(Path(path).resolve()),
                 "-c",str(config["context"]),"-b",str(selected),"-ub",str(min(selected,256)),
                 "-ctk",kv,"-ctv",kv,"-t","6","-ngl",str(count),
-                "-n","128","--temp","0","-s","42","--verbosity","4","-cnv","-st",
+                "-n","128","--temp","0","-s","42","--verbosity","4",*mode,
                 "--no-display-prompt","-f",str(prompt_file)],stdin=subprocess.DEVNULL,env=native_env(),
                 capture_output=True,encoding="utf8",errors="replace",timeout=300,
                 creationflags=0x08000000,cancel=cancel,stream_text=stream_text)

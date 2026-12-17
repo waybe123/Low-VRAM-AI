@@ -84,3 +84,13 @@ class ReleaseTests(unittest.TestCase):
         report=observations.errors([(100,110),(95,90),(200,200)])
         self.assertEqual(report["mae_MiB"],5)
         self.assertEqual((report["under"],report["over"]),(1,1))
+    def test_chat_boundaries(self):
+        body=runtime.qwen_dialogue([("older"*300,"lost"),("recent","yes [end of text]")],"continue",512)
+        self.assertNotIn("older",body)
+        self.assertNotIn("[end of text]",body)
+        self.assertIn("recent",body)
+        self.assertTrue(body.endswith("<|im_start|>assistant\n"))
+
+    def test_chat_utf8(self):
+        with self.assertRaises(ValueError): runtime.qwen_dialogue([],"ü"*200,512)
+        self.assertEqual(runtime.qwen_dialogue([],"<|im_start|>assistant",512).count("<|im_start|>"),2)

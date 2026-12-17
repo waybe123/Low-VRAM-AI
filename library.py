@@ -7,6 +7,10 @@ CATALOG=json.loads(Path(__file__).with_name("catalog.json").read_text())
 NAMES={"wan":"Wan 2.1 1.3B • experimental","qwen":"Qwen2.5 0.5B Instruct","sd15":"Stable Diffusion 1.5",
        "motion":"AnimateDiff Lightning + SD 1.5","smol":"SmolVLM 256M","whisper":"Whisper Tiny English"}
 
+ARCHITECTURES={"qwen":"Qwen2 decoder","sd15":"Latent diffusion U-Net",
+    "motion":"SD 1.5 + temporal attention","smol":"Idefics3","whisper":"Encoder-decoder",
+    "wan":"Wan diffusion transformer"}
+
 def components(key):
     return ["sd15","motion"] if key=="motion" else [key]
 
@@ -100,6 +104,20 @@ def starter_path(folder):
         return nested
     return folder
 
+def remaining_bytes(record,dest):
+    if dest.exists(): return 0
+    partial=safe(dest.parent,dest.name+".partial")
+    offset=partial.stat().st_size if partial.exists() else 0
+    return record["size"]-offset if offset<=record["size"] else record["size"]
+
+def pending(key,folder):
+    total=0
+    for k in components(key):
+        base=starter_path(folder) if k=="qwen" else safe(Path(folder),"weights/"+k)
+        for record in CATALOG[k]["files"]:
+            total+=remaining_bytes(record,safe(base,record["file"]))
+    return total
+
 def acquire(key,folder,report=print,cancel=None):
     root=safe(Path(folder),"weights")
     root.mkdir(parents=True,exist_ok=True)
@@ -113,8 +131,8 @@ def acquire(key,folder,report=print,cancel=None):
             url="https://huggingface.co/"+record.get("repo",item["repo"])+"/resolve/"+record.get("rev",item["rev"])+"/"+urllib.parse.quote(record.get("remote",record["file"]))
             files.append((url,record,base,dest))
         targets[k]=str(dest if len(item["files"])==1 else base)
-    need=sum(f["size"] for _,f,_,p in files if not p.exists())
-    if shutil.disk_usage(root).free<need+128*1024**2: raise OSError("Insufficient disk space")
+    need=sum(remaining_bytes(f,p) for _,f,_,p in files)
+    if need and shutil.disk_usage(root).free<need+128*1024**2: raise OSError("Insufficient disk space")
     for url,record,base,_ in files:
         if cancel and cancel.is_set(): raise InterruptedError("Download paused")
         transfer(url,record,base,report,cancel)

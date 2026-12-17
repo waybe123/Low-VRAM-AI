@@ -45,7 +45,7 @@ def execute(*cmd,env=None,cancel=None):
 
 def install(kind,report=print,archives=None,cancel=None):
     ROOT.mkdir(parents=True,exist_ok=True)
-    if kind=="CUDA" and CUDA.exists():
+    if kind=="CUDA" and (CUDA/"llama-completion.exe").is_file():
         report("CUDA already installed")
         return
     if shutil.disk_usage(ROOT).free < (3 if kind=="CUDA" else 14)*2**30:
@@ -78,6 +78,7 @@ def install(kind,report=print,archives=None,cancel=None):
                 report("Installing "+("PyTorch CUDA" if gpu else "media libraries"))
                 execute(uv,"pip","install","--only-binary",":all:","--no-deps","--python",py,
                         "--index-url",index,*packages,env=env,cancel=cancel)
+            report("Checking dependencies and initializing CUDA. First launch can take several minutes.")
             execute(uv,"pip","check","--python",py,env=env)
             execute(py,"-I","-c","import torch, open_clip, diffusers; torch.zeros(1,device='cuda')",env=env)
             (MEDIA/"ready").touch()

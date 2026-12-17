@@ -20,9 +20,13 @@ jobs:
           python -m pip install -r requirements.txt
           if ($LASTEXITCODE) { throw 'Build dependency failure' }
           ./build.ps1
-          python -c "from installer import starter; print(starter('.'))"
-          if ($LASTEXITCODE) { throw 'Starter download failed' }
-          $model = (Get-Item *.gguf).FullName
+          python -m PyInstaller --console --onedir --add-data 'catalog.json;.' gui_check.py
+          if ($LASTEXITCODE) { throw 'GUI test build failed' }
+          Copy-Item llama dist/gui_check -Recurse
+          $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"
+          ./dist/gui_check/gui_check.exe starter qwen
+          if ($LASTEXITCODE) { throw 'Frozen GUI test failed' }
+          $model = (Get-Item 'İlk kullanıcı/Low VRAM AI/*.gguf').FullName
           tar -a -cf portable.zip -C dist Low-VRAM-AI
           $dir = (New-Item -Type Directory 'Temiz Çalışma').FullName
           Expand-Archive -LiteralPath portable.zip -DestinationPath $dir

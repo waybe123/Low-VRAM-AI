@@ -37,7 +37,7 @@ def main():
         Path("gui.json").write_text(json.dumps(results,indent=2))
         print(key,result,flush=True)
     def confirm(title,*args,**kwargs):
-        if title not in ("Install model","Download starter model"):
+        if title not in ("Install model","Download starter model","Install Media","Install CUDA","Visual C++ support required"):
             raise ValueError(title)
         return True
     try:
@@ -54,10 +54,40 @@ def main():
                 answer=app.log.get("1.0","end").split("two plus two?")[-1].split("CPU •")[0].strip()
                 if "four" not in answer.lower() and "4" not in answer: raise ValueError(answer)
                 record("starter",answer)
+                press(root,"New chat")
+                for question in ("Remember my code word is MARBLE. Reply OK.",
+                                 "What is my code word? Reply with just the word."):
+                    app.log.delete("1.0","end")
+                    app.prompt.delete("1.0","end")
+                    app.prompt.insert("1.0",question)
+                    press(root,"Queue job")
+                    wait(lambda s:"tokens/s" in s)
+                if "MARBLE" not in app.log.get("1.0","end").upper():
+                    raise ValueError("Missing context")
+                press(root,"New chat")
+                if app.session: raise ValueError("Reset failed")
+                record("context","Recall and reset passed")
             else:
                 press(root,"Use CPU")
             for key in sys.argv[1:]:
                 if key=="starter": continue
+                if key in ("cuda-job","media-job"):
+                    app.log.delete("1.0","end")
+                    chat=key=="cuda-job"
+                    app.mode.set("Chat" if chat else "Transcribe")
+                    app.refresh()
+                    app.path.set(str(Path("model.gguf" if chat else "whisper").resolve(strict=True)))
+                    app.device.set("cuda")
+                    app.prompt.delete("1.0","end")
+                    app.prompt.insert("1.0","What is two plus two?")
+                    with patch.object(app.filedialog,"askopenfilename",return_value=str(Path("sample.wav").resolve())):
+                        press(root,"Queue job")
+                    wait(lambda s:"CUDA •" in s if chat else "Finished •" in s)
+                    log=app.log.get("1.0","end")
+                    if ("four" if chat else "smaller") not in log.lower():
+                        raise ValueError(log[-400:])
+                    record(key,log[-400:])
+                    continue
                 app.log.delete("1.0","end")
                 press(root,"Model library")
                 title=library.NAMES[key]

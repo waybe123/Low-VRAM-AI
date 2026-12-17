@@ -111,6 +111,13 @@ def box(height):
     return w
 prompt=box(3)
 prompt.insert("1.0","Describe the water cycle in three short sentences.")
+session={}
+def new_chat():
+    global session
+    session={}
+    log.delete("1.0","end")
+    events.put("New conversation • Qwen2 retains up to eight turns in memory. Existing jobs continue.")
+
 def run(kind,model,text,source,reference,device,advanced):
     cancel.clear()
     events.put(("busy",True))
@@ -121,8 +128,16 @@ def run(kind,model,text,source,reference,device,advanced):
             cfg=plan(model,device)
             events.put(f"{cfg['architecture']} • {cfg['context']} context • estimated {cfg['kv']} MiB FP16 cache")
             events.put("You • "+text)
-            answer=chat(model,text,backend=device,cancel=cancel,kv=advanced["Cache"],
+            history=[]
+            if cfg["architecture"]=="qwen2":
+                info=Path(model).stat()
+                key=(str(Path(model).resolve()),info.st_size,info.st_mtime_ns)
+                history=advanced["Session"].setdefault(key,[])
+            answer=chat(model,text,backend=device,cancel=cancel,kv=advanced["Cache"],history=history,
                         stream_text=lambda token:events.put(("token",token)))
+            if cfg["architecture"]=="qwen2":
+                history.append((text,answer["text"]))
+                del history[:-8]
             events.put("")
             events.put(f"{answer['backend'].upper()} • {answer['gpu_layers']} GPU layers • batch {answer['batch']}")
             for warning in answer["recovery"]: events.put(warning)
@@ -188,26 +203,15 @@ def ensure_runtime():
 
 def enqueue(optimize=False):
     kind="Tune" if optimize else mode.get()
-    if kind not in ("Chat","Tune","Speech") and not (MEDIA/"ready").exists() and not models.get("worker"):
-        events.put("Install media first, then queue this job again.")
-        install_click("Media")
-        return
-    if kind!="Speech" and not ensure_runtime(): return
     if optimize and mode.get()!="Chat":
         events.put("Select Chat and choose a GGUF before tuning.")
         return
     if kind!="Speech" and not path.get():
-        events.put("Choose a local model with Browse first.")
+        events.put("Choose a model in the library or browse for local files.")
+        catalog()
         return
     reference=""
     source=""
-    if kind=="Wan" and not (WAN/"sd-cli.exe").is_file():
-        if not messagebox.askyesno("Wan engine","Download 33 MB of stable-diffusion.cpp Vulkan binaries from GitHub for this account?"): return
-        def prepare():
-            cancel.clear()
-            try: install_wan(events.put,cancel)
-            except Exception as error: events.put("Wan setup failed • "+str(error))
-        jobs.submit(prepare)
     if kind in ("Rank","Remix","Video","Animate","Vision","Transcribe"):
         source=models.get("adapter","") if kind in ("Video","Animate") else ""
         if not source or not Path(source).is_file(): source=filedialog.askopenfilename()
@@ -215,17 +219,40 @@ def enqueue(optimize=False):
         if kind=="Animate":
             reference=filedialog.askopenfilename(title="Select reference image")
             if not reference: return
+    backend=None
+    if kind in ("Chat","Tune") and device.get()=="cuda" and not (CUDA/"llama-completion.exe").is_file():
+        backend="CUDA"
+    if kind not in ("Chat","Tune","Speech") and not (MEDIA/"ready").exists() and not models.get("worker"):
+        backend="Media"
+    wan_needed=kind=="Wan" and not (WAN/"sd-cli.exe").is_file()
+    if backend and not approve_backend(backend): return
+    if wan_needed and not messagebox.askyesno("Wan engine","Download 33 MB of stable-diffusion.cpp Vulkan binaries from GitHub for this account?"): return
+    if kind!="Speech" and not ensure_runtime(): return
     events.put("Queued "+kind)
     options={k:v.get() for k,v in controls.items()}
+    options["Session"]=session
     options["Objective"]=objective.get()
     if options["Size"]=="Auto": options["Size"]="384x384" if kind=="Image" else ("448x256" if kind=="Wan" else "512x512")
-    jobs.submit(run,kind,path.get(),prompt.get("1.0","end").strip(),source,reference,device.get(),options)
-def install_click(kind):
-    if not ensure_runtime(): return
+    request=(kind,path.get(),prompt.get("1.0","end").strip(),source,reference,device.get(),options)
+    def execute_request():
+        cancel.clear()
+        try:
+            if kind!="Speech" and needs_runtime():
+                raise RuntimeError("Visual C++ support missing. Retry Setup.")
+            if backend: install(backend,events.put,cancel=cancel)
+            if wan_needed: install_wan(events.put,cancel)
+            if not cancel.is_set(): run(*request)
+        except Exception as error:
+            events.put("Setup stopped • "+str(error))
+    jobs.submit(execute_request)
+
+def approve_backend(kind):
     size="770 MB download, 3 GiB free space" if kind=="CUDA" else "several GB download, 14 GiB free space"
-    if not messagebox.askyesno("Install "+kind, "Download from GitHub"+(" and Python package indexes" if kind=="Media" else "")+
-        "?\n"+size+". Per-user installation. No model weights included."):
-        return
+    return messagebox.askyesno("Install "+kind, "Download from GitHub"+(" and Python package indexes" if kind=="Media" else "")+
+        "?\n"+size+". Per-user installation. No model weights included.")
+
+def install_click(kind):
+    if not approve_backend(kind) or not ensure_runtime(): return
     def task():
         cancel.clear()
         try: install(kind,events.put,cancel=cancel)
@@ -243,9 +270,20 @@ def export_hardware():
 def catalog():
     panel=tk.Toplevel(root)
     panel.title("Model library")
+    panel.geometry(f"820x{min(660,root.winfo_screenheight()-110)}")
+    scroll=ttk.Scrollbar(panel)
+    scroll.pack(side="right",fill="y")
+    canvas=tk.Canvas(panel,bg=bg,highlightthickness=0,yscrollcommand=scroll.set)
+    scroll.configure(command=canvas.yview)
+    canvas.pack(fill="both",expand=True)
+    contents=tk.Frame(canvas,bg=bg)
+    block=canvas.create_window((0,0),window=contents,anchor="nw")
+    canvas.bind("<Configure>",lambda e:canvas.itemconfig(block,width=e.width))
+    contents.bind("<Configure>",lambda e:canvas.configure(scrollregion=canvas.bbox("all")))
+    panel.bind("<MouseWheel>",lambda e:canvas.yview_scroll(-int(e.delta/120),"units"))
     panel.configure(bg=bg)
     panel.transient(root)
-    tk.Label(panel,text="MODELS   /   LOCAL STORAGE",bg=bg,fg=mint,font=("Segoe UI",13,"bold")).pack(pady=14)
+    tk.Label(contents,text="MODELS   /   LOCAL STORAGE",bg=bg,fg=mint,font=("Segoe UI",13,"bold")).pack(pady=14)
     def pick(key):
         record=library.specs(key)
         if not messagebox.askyesno("Install model",f"Verify cached files and download missing components from Hugging Face? Up to {record['size']/1e6:.0f} MB. Review the listed license before use.",parent=panel): return
@@ -261,16 +299,23 @@ def catalog():
         jobs.submit(task)
     for key in library.NAMES:
         e=library.specs(key)
-        frame=tk.Frame(panel,bg="#1d2b40")
+        frame=tk.Frame(contents,bg="#1d2b40")
         frame.pack(fill="x",padx=18,pady=4)
         button(frame,"Install",lambda k=key:pick(k)).pack(side="right",padx=12)
         title=e["name"]+"   /   "+", ".join(e["tasks"])
         tk.Label(frame,text=title,font=("Segoe UI",11,"bold"),bg="#1d2b40",fg="white").pack(anchor="w",padx=14,pady=3)
         text=f"{e['precision']}  •  {e['size']/1e6:.0f} MB storage  •  Est. {e['vram']} GiB VRAM / {e['ram']} GiB RAM"
         text+="\n"+e["repo"]+"  •  "+e["license"]
+        try:
+            missing=library.pending(key,models.get("output",home))
+            download=f"{missing/1e6:.1f} MB to download before verification"
+        except (ValueError,OSError):
+            download="Check storage path"
+        status="Experimental" if key in ("wan","motion") else "Tested on this project's RTX 3060 Laptop"
+        text+=f"\n{library.ARCHITECTURES[key]}  •  {status}  •  {download}"
         if key=="motion": text+="\nIncludes SD 1.5 • experimental motion"
-        tk.Label(frame,text=text,bg="#1d2b40",fg="#bdd2e1",justify="left").pack(anchor="w",padx=14,pady=5)
-    tk.Label(panel,text="Media models need Install media. Use Browse to import existing files.",bg=bg,fg="white").pack(pady=12)
+        tk.Label(frame,text=text,bg="#1d2b40",fg="#bdd2e1",justify="left",wraplength=630).pack(anchor="w",padx=14,pady=5)
+    tk.Label(contents,text="Media models need Install media. Use Browse to import existing files.",bg=bg,fg="white").pack(pady=12)
 
 latest=[]
 def open_last():
@@ -298,6 +343,7 @@ device.pack(side="right",padx=3)
 switches=tk.Frame(root,bg=bg)
 switches.pack(fill="x",padx=32,pady=3)
 tk.Label(switches,text="02    SESSION LOG",fg=mint,bg=bg,font=("Segoe UI",10,"bold")).pack(side="left")
+button(switches,"New chat",new_chat).pack(side="left",padx=10)
 objective=ttk.Combobox(switches,state="readonly",values=["speed","memory","balanced"],width=10)
 objective.current(0)
 objective.pack(side="right")
