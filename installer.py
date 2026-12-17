@@ -88,11 +88,11 @@ STARTER="qwen2.5-0.5b-instruct-q4_k_m.gguf"
 STARTER_SHA="74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
 
 def starter(directory,report=print,cancel=None):
-    if __package__: from .library import transfer,CATALOG
-    else: from library import transfer,CATALOG
+    if __package__: from .library import transfer,CATALOG,starter_path
+    else: from library import transfer,CATALOG,starter_path
     rec=CATALOG["qwen"]
     file=rec["files"][0]
-    folder=Path(directory)
+    folder=starter_path(directory)
     url="https://huggingface.co/"+rec["repo"]+"/resolve/"+rec["rev"]+"/"+file["file"]
     if not (folder/STARTER).exists() and shutil.disk_usage(folder).free<600000000:
         raise OSError("Free at least 600 MB in the selected directory")

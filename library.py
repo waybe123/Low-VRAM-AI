@@ -1,5 +1,6 @@
 """Immutable model manifest and resumable, content-verified local installs."""
 from pathlib import Path
+import time, http.client, urllib.error
 import hashlib,json,shutil,urllib.request,urllib.parse,os,stat
 
 CATALOG=json.loads(Path(__file__).with_name("catalog.json").read_text())
@@ -31,6 +32,25 @@ def safe(base,relative):
     return target
 
 def transfer(url,record,base,report=print,cancel=None):
+    """Resume transient failures twice. Never retry integrity or user errors."""
+    for attempt in range(3):
+        try:
+            return _transfer(url,record,base,report,cancel)
+        except urllib.error.HTTPError as error:
+            error.close()
+            if error.code not in (408,500,502,503,504) or attempt==2:
+                raise
+        except (urllib.error.URLError,ConnectionError,TimeoutError,http.client.IncompleteRead):
+            if attempt==2:
+                raise
+        delay=2**attempt
+        report(f"Connection interrupted. Retrying in {delay}s")
+        if cancel is None:
+            time.sleep(delay)
+        elif cancel.wait(delay):
+            raise InterruptedError("Download paused")
+
+def _transfer(url,record,base,report,cancel):
     dest=safe(base,record["file"])
     dest.parent.mkdir(parents=True,exist_ok=True)
     if dest.exists():
@@ -62,12 +82,23 @@ def transfer(url,record,base,report=print,cancel=None):
                     if pct//10!=last:
                         report(f"{dest.name} • {pct}%")
                         last=pct//10
-    if part.stat().st_size<total: raise IOError("Connection interrupted. Retry to resume.")
+    if part.stat().st_size<total: raise ConnectionError("Connection interrupted. Retry to resume.")
     if not verify(part,record):
         part.rename(part.with_suffix(".invalid-"+os.urandom(4).hex()))
         raise ValueError("Checksum mismatch. Retry to download a clean copy.")
     part.rename(dest)
     return dest
+
+def starter_path(folder):
+    """Reuse either layout without trusting a cached file before verification."""
+    name=CATALOG["qwen"]["files"][0]["file"]
+    folder=Path(folder)
+    if safe(folder,name).exists() or safe(folder,name+".partial").exists():
+        return folder
+    nested=safe(folder,"weights/qwen")
+    if safe(nested,name).exists() or safe(nested,name+".partial").exists():
+        return nested
+    return folder
 
 def acquire(key,folder,report=print,cancel=None):
     root=safe(Path(folder),"weights")
@@ -76,7 +107,7 @@ def acquire(key,folder,report=print,cancel=None):
     files=[]
     for k in components(key):
         item=CATALOG[k]
-        base=safe(root,k)
+        base=starter_path(folder) if k=="qwen" else safe(root,k)
         for record in item["files"]:
             dest=safe(base,record["file"])
             url="https://huggingface.co/"+record.get("repo",item["repo"])+"/resolve/"+record.get("rev",item["rev"])+"/"+urllib.parse.quote(record.get("remote",record["file"]))

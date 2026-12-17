@@ -1,0 +1,36 @@
+name: Windows catalog validation
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        models: ['starter qwen whisper smol', 'sd15 motion', 'wan']
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - name: Exercise frozen Tk controls on an empty profile
+        shell: pwsh
+        run: |
+          if ((Get-PSDrive D).Free -lt 7GB) { throw 'Insufficient space' }
+          ./build.ps1
+          python -m PyInstaller --console --onedir --add-data 'catalog.json;.' gui_check.py
+          if ($LASTEXITCODE) { throw 'Build failed' }
+          Copy-Item llama dist/gui_check -Recurse
+          $exe = (Resolve-Path dist/gui_check/gui_check.exe).Path
+          $env:Path = "$env:SystemRoot\System32;$env:SystemRoot"
+          $env:PYTHONUTF8 = '1'
+          $dir = New-Item -Type Directory 'Temiz Çalışma'
+          Set-Location $dir
+          & $exe ${{ matrix.models }}
+          if ($LASTEXITCODE) { throw 'GUI integration failure' }
+          Get-Content gui.json
