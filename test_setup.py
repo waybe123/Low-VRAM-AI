@@ -35,6 +35,8 @@ class SetupTests(unittest.TestCase):
                 self.assertEqual(result["backend"],"cpu")
                 self.assertTrue(result["recovery"])
                 self.assertEqual(run.call_count,2)
+                self.assertNotIn("--no-repack",run.call_args_list[0].args[0])
+                self.assertIn("--no-repack",run.call_args_list[1].args[0])
                 self.assertEqual([c.args[1] for c in verify.call_args_list],["cuda","cpu"])
 
     def test_frontier(self):

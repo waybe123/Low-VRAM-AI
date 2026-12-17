@@ -232,6 +232,7 @@ def _generate(path,prompt,batch,backend,cancel=None,layer_limit=None,kv="f16",co
             binary=(gpu if count else exe).absolute()
             verify_native(binary.parent,device)
             proc=launch([str(binary),"-m",str(Path(path).resolve()),
+                *([] if count else ["--no-repack"]),
                 "-c",str(config["context"]),"-b",str(selected),"-ub",str(min(selected,256)),
                 "-ctk",kv,"-ctv",kv,"-t","6","-ngl",str(count),
                 "-n","128","--temp","0","-s","42","--verbosity","4",*mode,
@@ -244,7 +245,8 @@ def _generate(path,prompt,batch,backend,cancel=None,layer_limit=None,kv="f16",co
             if count and backend=="auto" and not config.get("required_layers"):
                 retries.append("CUDA failed or offloaded no layers. Retried on CPU.")
                 continue
-            raise RuntimeError(proc.stderr[-600:] or f"Native engine failed ({proc.returncode}). Check Visual C++ in Setup.")
+            detail=proc.stderr[-600:] or "Check Visual C++ in Setup."
+            raise RuntimeError(f"{device} engine exit {proc.returncode} (0x{proc.returncode & 0xffffffff:08X})\n{detail}")
         rate=re.search(r"common_perf_print:\s+eval time.*?([0-9.]+) tokens per second",proc.stderr)
         buffers=re.findall(r"CUDA0\s+(\w+) buffer size =\s*([0-9.]+) MiB",proc.stderr)
         return dict(text=proc.stdout.strip(),plan=config,batch=selected,backend=device,

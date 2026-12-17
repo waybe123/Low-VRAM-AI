@@ -27,7 +27,7 @@ def main():
             root.update()
             log=app.log.get("1.0","end")
             if any(x in log for x in ("Stopped","failed","Library •","Setup stopped")):
-                raise RuntimeError(log[-500:])
+                raise RuntimeError(log[-1200:])
             if predicate(log): return
             time.sleep(.08)
         raise TimeoutError(log[-500:])
