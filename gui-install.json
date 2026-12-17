@@ -1,0 +1,4 @@
+{
+  "media-job": "Queued Transcribe\nPreparing isolated Python and CUDA media packages\u2026\nInstalling PyTorch CUDA\nInstalling media libraries\nMedia ready\nRunning Transcribe\nEstimated GPU budget \u2022 404 MiB including margin\nSTAGE init\nSTAGE audio chunk 1\nSTAGE finished\nFinished \u2022 9.6 s \u2022 96 MiB peak allocated\nRun bigger models on smaller GPUs.\n\n",
+  "cuda-job": "in-win-cuda-12.4-x64.zip\nDownloaded 250 MiB of cudart-llama-bin-win-cuda-12.4-x64.zip\nDownloaded 300 MiB of cudart-llama-bin-win-cuda-12.4-x64.zip\nDownloaded 350 MiB of cudart-llama-bin-win-cuda-12.4-x64.zip\nCUDA ready\nRunning Chat\nqwen2 \u2022 8192 context \u2022 estimated 96 MiB FP16 cache\nYou \u2022 What is two plus two?\nTwo plus two is four. [end of text]\n\n\n\nCUDA \u2022 25 GPU layers \u2022 batch 128\n214.45 tokens/s\n\n"
+}

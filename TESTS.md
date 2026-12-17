@@ -1,6 +1,6 @@
 # Validation on 2026-12-17
 
-Windows Python 3.12, python -m unittest -v. 26 tests, 26 passed, zero failures, errors or skips. The API regression was repeated 30 times separately after correcting connection resets. These repetitions are excluded from the count.
+Windows Python 3.12, python -m unittest -v. 33 tests, 33 passed, zero failures, errors or skips. The API regression was repeated 30 times separately after correcting connection resets. These repetitions are excluded from the count.
 
 | Integration check | Observed outcome |
 |---|---|
@@ -15,3 +15,9 @@ Windows Python 3.12, python -m unittest -v. 26 tests, 26 passed, zero failures, 
 Integration checks require additional files, hardware or network access and are outside the unit suite. The [remaining gates](ACCEPTANCE.md) include an interactive clean install and a full network setup from the final executable.
 
 In a new user directory with a system-only PATH, the installer module downloaded and verified the private runtime and both CUDA archives. The extracted Windows ZIP then produced a [CUDA answer](network.json). This used the existing host driver and an external starter model. A separate isolated CPU test gave correct answers before and after restart.
+
+## First run and model downloads
+
+[Three fresh Windows runners](https://github.com/waybe123/Low-VRAM-AI/actions/runs/50033210205) built a test-only PyInstaller entry point importing desktop.py. gui_check.py invokes actual Tk buttons and supplies dialog consent. The starter downloaded and answered a question on CPU. The library reused Qwen. Whisper, SmolVLM, SD 1.5, AnimateDiff and all three Wan files downloaded into empty profiles. The motion selection reused the verified base. Saved paths and hashes were checked. The separate production EXE is tested twice with --verify in the standard workflow.
+
+[Local installer results](gui-install.json) used a fresh profile, system-only PATH, existing driver and uv package cache. The frozen Tk harness supplied a local GGUF, the Whisper directory from a fresh library run and sample.wav. A transcription request installed managed Python and CUDA media packages, then transcribed the WAV. A chat request installed both CUDA archives and answered on 25 GPU layers. This covers the worker and GUI callbacks, with automated file selection and confirmation. No clean consumer GPU desktop was available. Hosted runners have preinstalled development tools and no tested GPU.

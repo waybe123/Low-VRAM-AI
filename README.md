@@ -12,11 +12,13 @@ On a 6 GiB RTX 3060 Laptop GPU, sequential CPU offload reduced peak SD 1.5 tenso
 
 1. Extract the **entire ZIP** and open **Low-VRAM-AI.exe**. Choose an output folder in Setup. Leave Windows protections enabled.
 2. Choose **Get starter chat model** to download Qwen2.5 0.5B (491 MB) or browse to a trusted GGUF. The CPU path needs no CUDA toolkit. Current source offers a per-user Visual C++ repair if libraries are missing.
-3. Enter a prompt and click **Queue job**. For NVIDIA chat, use **Install CUDA** first. For optional image, video, vision and transcription jobs, use **Install media** and allow 14 GiB free space plus weights. The compatible driver is a separate prerequisite.
+3. Enter a prompt and click **Queue job**. In current source, selecting **cuda** prompts for missing chat support. A media job also offers installation and then continues automatically. For optional image, video, vision and transcription jobs, use **Install media** and allow 14 GiB free space plus weights. The compatible driver is a separate prerequisite.
 
 ![Windows desktop application](desktop.png)
 
 [Short demo with real app captures and video output](demo.gif) · [Setup and security](SECURITY.md) · [Hardware notes](HARDWARE.md)
+
+Qwen2 desktop chat keeps up to eight prior turns per model in memory, dropping older pairs to fit. **New chat** clears the conversation for subsequent jobs. Other architectures use single-turn requests.
 
 ## What ran on the test laptop?
 
@@ -30,7 +32,7 @@ On a 6 GiB RTX 3060 Laptop GPU, sequential CPU offload reduced peak SD 1.5 tenso
 | Vision | SmolVLM 256M Instruct and OpenCLIP ViT-B-32 | [Short answer](integration.log) and [image ranking](rank.txt) |
 | Audio | Whisper Tiny English and Windows speech | [WAV](sample.wav) and [ASR](asr.txt). Longer test had word errors. SRT uses approximate chunk timing. |
 
-Model library downloads are opt-in. Files are checked against [the manifest](catalog.json). Cached files, the Qwen download and an interrupted [Whisper tokenizer transfer](resume.log) were exercised. A fresh full download of every model from the packaged app remains unverified. No model weights are bundled. Review [third-party terms](THIRD_PARTY_NOTICES.md).
+Model library downloads are opt-in. Files are checked against [the manifest](catalog.json). Cached files, the Qwen download and an interrupted [Whisper tokenizer transfer](resume.log) were exercised. A [Windows workflow](https://github.com/waybe123/Low-VRAM-AI/actions/runs/50033210205) exercised all six entries in a separate frozen test build, including the shared SD 1.5 dependency. The harness supplies confirmation. Clean interactive desktop installation remains open. No model weights are bundled. Review [third-party terms](THIRD_PARTY_NOTICES.md).
 
 ## How much memory does offloading save?
 
