@@ -1,0 +1,41 @@
+{
+  "first_attempt": {
+    "error": "cuda_oom",
+    "policy": "offload",
+    "limit_mib": 1800,
+    "allocated_mib": 1740,
+    "peak_mib": 1740
+  },
+  "retry": {
+    "mode": "Image",
+    "policy": "sequential",
+    "size": 384,
+    "steps": 12,
+    "width": 384,
+    "height": 384,
+    "seed": 42,
+    "frames": 1,
+    "phase_elapsed_s_peak_allocated_MiB": {
+      "init": [
+        0.092,
+        0
+      ],
+      "loaded": [
+        7.685,
+        581
+      ],
+      "denoised": [
+        17.032,
+        735
+      ],
+      "finished": [
+        17.613,
+        935
+      ]
+    }
+  },
+  "seconds": 57.563,
+  "baseline_sha256": "ccacc239aeb3dad615ee01a61ed4390cb85bbc0037cd753c66d61074e7656dcc",
+  "sha256": "ccacc239aeb3dad615ee01a61ed4390cb85bbc0037cd753c66d61074e7656dcc",
+  "equals_baseline": true
+}

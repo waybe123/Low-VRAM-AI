@@ -1,0 +1,25 @@
+Ready • Select a workload and browse for your local weights.
+CUDA installed • Media installed
+Downloading Qwen…
+Qwen download 10%
+Qwen download 21%
+Qwen download 32%
+Qwen download 42%
+Qwen download 53%
+Qwen download 64%
+Qwen download 74%
+Qwen download 85%
+Qwen download 96%
+Verified Qwen model ready • click Queue job
+Queued Chat
+Running Chat
+{'architecture': 'qwen2', 'layers': 24, 'context': 8192, 'kv': 96, 'weights': 469, 'estimated': 1333}
+CPU • 0 GPU layers • batch 128
+Two plus two is four. [end of text]
+73.99 tokens/s
+Queued Chat
+Running Chat
+{'architecture': 'qwen2', 'layers': 24, 'context': 8192, 'kv': 96, 'weights': 469, 'estimated': 1333}
+CUDA • 25 GPU layers • batch 128
+Two plus two is four. [end of text]
+213.08 tokens/s

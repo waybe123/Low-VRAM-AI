@@ -1,0 +1,12 @@
+# Security and privacy
+
+Report sensitive issues privately through GitHub Security Advisories if private reporting is enabled. Otherwise open a public issue asking the maintainer for a private contact without posting sensitive details.
+
+Run as an ordinary user. Use an empty output folder you control. Choose trusted local models, executables and adapters. Never disable SmartScreen. This preview is unsigned. A checksum detects mismatches with the published bytes but does not establish publisher identity.
+
+The model library requests explicit approval and verifies SHA-256 from a pinned manifest. Model import trusts local files. Do not share the application directory with untrusted writers. Media loading uses local files and safetensors. PyTorch and native decoders remain part of the attack surface.
+
+Chat sends prompts through short-lived local files. Media workers inherit a temporary environment value. A local privileged process may still inspect these. History stores measurements and settings store model paths. Generated files can contain sensitive data. Network access is needed for setup and optional downloads. No inference server starts automatically. api.py binds to loopback and rejects browser origins, missing bearer tokens and oversized payloads. Never proxy it to a public address. Its single-threaded implementation is unsuitable for multi-user service.
+
+Run audit.py to inspect pinned package versions against PyPI advisory metadata. A null entry means lookup failed. This cannot detect every vulnerable native component, malicious model or undisclosed defect.
+Experimental Wan executes a separate Vulkan backend. Check its origin and the model sources in catalog.json. Package versions are pinned but individual media wheels lack hash locks. The version audit excludes native backends and drivers.

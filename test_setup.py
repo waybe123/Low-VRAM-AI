@@ -56,3 +56,28 @@ class SetupTests(unittest.TestCase):
                 struct.pack("<Q1sIIQQ2s",1,b"x",9,8,1,2,b"ok")+
                 struct.pack("<Q1sII",1,b"y",4,32))
             self.assertEqual(metadata(f),{"y":32})
+
+    def test_cuda_failure_protocol(self):
+        import runtime
+        from contextlib import nullcontext
+        oom=CompletedProcess([],42,"",'{"error":"cuda_oom"}')
+        ok=CompletedProcess([],0,"success","")
+        unrelated=CompletedProcess([],1,"","host out of memory")
+        cmd=["worker","--limit-mib","1800"]
+        with patch("runtime.reservation",nullcontext),patch("subprocess.run",side_effect=[oom,ok]) as run:
+            self.assertEqual(runtime.run_worker(cmd,"Image"),"success")
+            self.assertEqual([x.args[0] for x in run.call_args_list],
+                [cmd+["--policy","offload"],cmd+["--policy","sequential"]])
+        for result,task,count in [(unrelated,"Image",1),(oom,"Chat",1),(oom,"Image",2)]:
+            with patch("runtime.reservation",nullcontext),patch("subprocess.run",return_value=result) as run:
+                with self.assertRaises(RuntimeError): runtime.run_worker(cmd,task)
+                self.assertEqual(run.call_count,count)
+
+    def test_starter_cache_integrity(self):
+        import installer
+        with tempfile.TemporaryDirectory() as tmp,patch("urllib.request.urlopen") as network:
+            target=Path(tmp)/installer.STARTER
+            target.write_bytes(b"not a model")
+            with self.assertRaisesRegex(ValueError,"checksum"): installer.starter(tmp)
+            self.assertEqual(target.read_bytes(),b"not a model")
+            network.assert_not_called()

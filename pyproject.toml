@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "low-vram-ai"
-version = "0.2.0rc1"
+version = "0.3.0rc1"
 requires-python = ">=3.11"
 dependencies = ["psutil>=7.0"]
 description = "Windows local inference and memory planning SDK"
@@ -20,3 +20,7 @@ bypass-selection = true
 "benchmark.py" = "low_vram_ai/benchmark.py"
 "media.py" = "low_vram_ai/media.py"
 "media-lock.txt" = "low_vram_ai/media-lock.txt"
+
+"observations.py" = "low_vram_ai/observations.py"
+"catalog.json" = "low_vram_ai/catalog.json"
+"library.py" = "low_vram_ai/library.py"

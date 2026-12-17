@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "Please cite the exact commit and benchmark configuration."
+title: Low VRAM AI
+type: software
+authors:
+  - name: waybe123
+repository-code: "https://github.com/waybe123/Low-VRAM-AI"
+license: MIT

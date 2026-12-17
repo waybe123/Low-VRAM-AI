@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(os.getenv("LOCALAPPDATA",Path.home()))/"LowVRAMAI"
 CUDA = ROOT/"cuda-b13171"
-MEDIA = ROOT/"media-2"
+MEDIA = ROOT/"media-3"
 BASE = "https://github.com/ggml-org/llama.cpp/releases/download/b13171/"
 PACKS = [
     (BASE+"llama-b13171-bin-win-cuda-12.4-x64.zip",
@@ -14,13 +14,14 @@ PACKS = [
 UV = ("https://github.com/astral-sh/uv/releases/download/0.13.16/uv-x86_64-pc-windows-msvc.zip",
       "340717c4fb84fe07e4ffe8fa44c2108626992f7a0c8607dfe780ff7cb915c351")
 
-def fetch(spec,folder,report,local=None):
+def fetch(spec,folder,report,local=None,cancel=None):
     url,digest=spec
     archive=local or folder/"package.zip"
     if not local:
         with urllib.request.urlopen(url,timeout=90) as source, archive.open("wb") as out:
             size=0
             while block:=source.read(1024*1024):
+                if cancel and cancel.is_set(): raise InterruptedError("Setup cancelled")
                 out.write(block)
                 size+=1
                 if size%50==0: report(f"Downloaded {size} MiB of {url.split('/')[-1]}")
@@ -34,13 +35,15 @@ def fetch(spec,folder,report,local=None):
         z.extractall(folder)
     if not local: archive.unlink()
 
-def execute(*cmd,env=None):
-    p=subprocess.run(cmd,env=env,capture_output=True,text=True,errors="replace",
-                     creationflags=0x08000000,timeout=3600)
+def execute(*cmd,env=None,cancel=None):
+    if __package__: from .runtime import launch
+    else: from runtime import launch
+    p=launch(cmd,env=env,capture_output=True,text=True,errors="replace",
+             creationflags=0x08000000,timeout=3600,cancel=cancel)
     if p.returncode: raise RuntimeError(p.stderr[-800:] or "Setup check failed")
     return p.stdout
 
-def install(kind,report=print,archives=None):
+def install(kind,report=print,archives=None,cancel=None):
     ROOT.mkdir(parents=True,exist_ok=True)
     if kind=="CUDA" and CUDA.exists():
         report("CUDA already installed")
@@ -54,28 +57,29 @@ def install(kind,report=print,archives=None):
             target.mkdir()
             for i,pack in enumerate(PACKS):
                 report("Checking CUDA package "+str(i+1))
-                fetch(pack,target,report,archives[i] if archives else None)
-            devices=execute(target/"llama-completion.exe","--list-devices")
+                fetch(pack,target,report,archives[i] if archives else None,cancel)
+            devices=execute(target/"llama-completion.exe","--list-devices",env=native_env())
             if "CUDA0" not in devices: raise RuntimeError("No supported CUDA device found")
             target.rename(CUDA)
         elif kind=="Media":
             report("Preparing isolated Python and CUDA media packages…")
-            fetch(UV,stage,report)
+            fetch(UV,stage,report,cancel=cancel)
             uv=stage/"uv.exe"
-            env=dict(os.environ,UV_PYTHON_INSTALL_DIR=str(ROOT/"python"),
+            env=dict(native_env(),UV_PYTHON_INSTALL_DIR=str(ROOT/"python"),
                      UV_NO_CONFIG="1",UV_NO_PROGRESS="1")
             py=MEDIA/"Scripts/python.exe"
             if not py.exists():
-                execute(uv,"venv","--managed-python","--python","3.12",MEDIA,env=env)
+                execute(uv,"venv","--managed-python","--python","3.12",MEDIA,env=env,cancel=cancel)
             lock=Path(__file__).with_name("media-lock.txt")
             for gpu in (True,False):
+                if cancel and cancel.is_set(): raise InterruptedError("Setup cancelled")
                 packages=[x for x in lock.read_text().splitlines() if x and ("+cu126" in x)==gpu]
                 index="https://download.pytorch.org/whl/cu126" if gpu else "https://pypi.org/simple"
                 report("Installing "+("PyTorch CUDA" if gpu else "media libraries"))
                 execute(uv,"pip","install","--only-binary",":all:","--no-deps","--python",py,
-                        "--index-url",index,*packages,env=env)
+                        "--index-url",index,*packages,env=env,cancel=cancel)
             execute(uv,"pip","check","--python",py,env=env)
-            execute(py,"-I","-c","import torch, open_clip, diffusers; torch.zeros(1,device='cuda')")
+            execute(py,"-I","-c","import torch, open_clip, diffusers; torch.zeros(1,device='cuda')",env=env)
             (MEDIA/"ready").touch()
         else: raise ValueError("Unknown setup option")
     report(kind+" ready")
@@ -83,28 +87,57 @@ def install(kind,report=print,archives=None):
 STARTER="qwen2.5-0.5b-instruct-q4_k_m.gguf"
 STARTER_SHA="74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
 
-def starter(directory,report=print):
+def starter(directory,report=print,cancel=None):
+    if __package__: from .library import transfer,CATALOG
+    else: from library import transfer,CATALOG
+    rec=CATALOG["qwen"]
+    file=rec["files"][0]
     folder=Path(directory)
-    target=folder/STARTER
-    url=("https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/"
-         "9217f5db79a29953eb74d5343926648285ec7e67/"+STARTER)
-    def verify(path):
-        with path.open("rb") as file:
-            if hashlib.file_digest(file,"sha256").hexdigest()!=STARTER_SHA:
-                raise ValueError("Unexpected model checksum. Choose another folder.")
-    if target.exists():
-        verify(target)
-        return target
-    if shutil.disk_usage(folder).free<600000000:
+    url="https://huggingface.co/"+rec["repo"]+"/resolve/"+rec["rev"]+"/"+file["file"]
+    if not (folder/STARTER).exists() and shutil.disk_usage(folder).free<600000000:
         raise OSError("Free at least 600 MB in the selected directory")
-    with tempfile.TemporaryDirectory(dir=folder) as tmp:
-        part=Path(tmp)/"weights"
-        with urllib.request.urlopen(url,timeout=90) as source,part.open("xb") as out:
-            while block:=source.read(1024*1024):
-                out.write(block)
-                if out.tell()>491400032: raise ValueError("Unexpected model size")
-                if out.tell()%(50*1024*1024)==0:
-                    report(f"Qwen download {out.tell()*100//491400032}%")
-        verify(part)
-        part.rename(target)
-    return target
+    return transfer(url,file,folder,report,cancel)
+
+CRT=ROOT/"vc-14.51"
+CRT_URL="https://files.pythonhosted.org/packages/98/33/be9ef68901200813fc174a06758b4ae48ca4eb58fa783280dd879d5fd048/msvc_runtime-14.51.36231-cp312-cp312-win_amd64.whl"
+CRT_SHA="89f70d1a37bb64164cdb09d02dd82d6b1400e1310be2995b4ed5a9f23efe2222"
+DLLS=("msvcp140.dll","vcruntime140.dll","vcruntime140_1.dll")
+
+def native_env():
+    if not CRT.is_dir(): return os.environ.copy()
+    return dict(os.environ,PATH=str(CRT)+os.pathsep+os.environ.get("PATH",""))
+
+def needs_runtime():
+    system=Path(os.environ["SystemRoot"])/"System32"
+    return not any(all((d/name).is_file() for name in DLLS) for d in (system,CRT))
+
+def install_runtime(archive=None):
+    """Install only the three runtime libraries, never execute wheel code."""
+    import io
+    if archive:
+        payload=Path(archive).read_bytes()
+    else:
+        with urllib.request.urlopen(CRT_URL,timeout=60) as source:
+            payload=source.read(2052034)
+    if hashlib.sha256(payload).hexdigest()!=CRT_SHA:
+        raise ValueError("Unexpected Visual C++ support package checksum")
+    CRT.mkdir(parents=True,exist_ok=True)
+    with zipfile.ZipFile(io.BytesIO(payload)) as package,tempfile.TemporaryDirectory(dir=CRT) as tmp:
+        for dll in DLLS:
+            file=Path(tmp)/dll
+            file.write_bytes(package.read("msvc_runtime-14.51.36231.data/data/Scripts/"+dll))
+            file.replace(CRT/dll)
+
+WAN=ROOT/"sd-vulkan-25168e5"
+VULKAN=("https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1254-25168e5/sd-master-25168e5-bin-win-vulkan-x64.zip",
+        "e0f46b175265d4bff5ae3696c7d333db9b9d438ef7ae50f41f0e3b3f65393e0f")
+
+def install_wan(report=print,cancel=None,archive=None):
+    if (WAN/"sd-cli.exe").exists(): return
+    ROOT.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=ROOT) as folder:
+        dest=Path(folder)/"engine"
+        dest.mkdir()
+        fetch(VULKAN,dest,report,archive,cancel)
+        execute(dest/"sd-cli.exe","--list-devices",env=native_env())
+        dest.rename(WAN)

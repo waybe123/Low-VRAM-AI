@@ -1,7 +1,7 @@
 """Install the wheel before importing low_vram_ai."""
 import subprocess
 from pathlib import Path
-from .runtime import hardware, plan, budget, chat, speak, tune, reservation
+from .runtime import hardware, plan, budget, chat, speak, tune, run_worker
 from .installer import MEDIA, install, starter
 from .benchmark import measure, frontier
 
@@ -14,7 +14,4 @@ def media(task,model,prompt,output,*,source=None,reference=None):
          task,str(model),prompt,str(output),"--steps","2" if task in ("Video","Animate") else "12"]
     if source: cmd.extend(["--input",str(source)])
     if reference: cmd.extend(["--reference",str(reference)])
-    with reservation():
-        result=subprocess.run(cmd,capture_output=True,text=True,creationflags=0x08000000)
-    if result.returncode: raise RuntimeError(result.stderr[-900:])
-    return result.stdout
+    return run_worker(cmd,task,report=print)

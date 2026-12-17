@@ -1,0 +1,12 @@
+{
+  "model": "Wan2.1 T2V 1.3B Q4_K_M",
+  "width": 448,
+  "height": 256,
+  "frames": 17,
+  "fps": 8,
+  "steps": 24,
+  "seed": 123,
+  "seconds": 67.109,
+  "rss_MiB": 3093,
+  "device_MiB": 3878
+}

@@ -1,33 +1,51 @@
 """Local-only CUDA worker. One process per job releases all CUDA allocations."""
-import argparse, json, time, os
+import argparse, json, time, os, sys
+sys.stdout.reconfigure(encoding="utf-8")
 os.environ["HF_HUB_OFFLINE"] = "1"
 import torch
 from PIL import Image
 
 def run(a):
-    start = time.perf_counter()
+    epoch = time.perf_counter()
     stages = {}
     def mark(stage):
+        print("STAGE "+stage,flush=True)
         torch.cuda.synchronize()
-        stages[stage] = [round(time.perf_counter()-start,3),
+        stages[stage] = [round(time.perf_counter()-epoch,3),
                          round(torch.cuda.max_memory_allocated()/2**20)]
         torch.cuda.reset_peak_memory_stats()
+    if a.limit_mib:
+        total=torch.cuda.get_device_properties(0).total_memory
+        torch.cuda.set_per_process_memory_fraction(a.limit_mib*2**20/total,device=0)
     mark("init")
     if a.mode == "Transcribe":
-        import wave, numpy as np
+        import subprocess,numpy as np,imageio_ffmpeg
+        from pathlib import Path
         from transformers import WhisperProcessor, WhisperForConditionalGeneration
-        with wave.open(a.input,"rb") as audio:
-            if audio.getsampwidth()!=2 or audio.getnframes()>30*audio.getframerate():
-                raise ValueError("Choose a 16-bit PCM WAV of up to 30 seconds")
-            raw=np.frombuffer(audio.readframes(audio.getnframes()),dtype="<i2")
-            mono=raw.astype("float32").reshape(-1,audio.getnchannels()).mean(1)/32768
-            samples=np.interp(np.arange(0,len(mono),audio.getframerate()/16000),np.arange(len(mono)),mono)
+        source=Path(a.input).resolve(strict=True)
+        if source.suffix.lower() not in (".wav",".mp3",".flac",".ogg",".m4a"): raise ValueError("Unsupported audio format")
+        raw=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),"-nostdin","-loglevel","error",
+            "-protocol_whitelist","file","-i",str(source),"-vn","-t","1801","-ac","1","-ar","16000",
+            "-f","s16le","-"],timeout=180,creationflags=0x08000000)
+        samples=np.frombuffer(raw,dtype="<i2")
+        if not 0<len(samples)<=1800*16000: raise ValueError("Choose audio up to 30 minutes")
+        def timestamp(n):
+            ms=n//16
+            return f"{ms//3600000:02}:{ms//60000%60:02}:{ms//1000%60:02},{ms%1000:03}"
         processor=WhisperProcessor.from_pretrained(a.model,local_files_only=True)
         model=WhisperForConditionalGeneration.from_pretrained(a.model,local_files_only=True,
             use_safetensors=True,dtype=torch.float16).cuda().eval()
-        features=processor(samples.astype("float32"),sampling_rate=16000,return_tensors="pt").input_features
-        ids=model.generate(features.half().cuda(),max_new_tokens=200)
-        print(processor.batch_decode(ids,skip_special_tokens=True)[0])
+        captions=[]
+        for i,start in enumerate(range(0,len(samples),25*16000),1):
+            chunk=samples[start:start+25*16000].astype("float32")/32768
+            data=processor(chunk,sampling_rate=16000,return_tensors="pt",return_attention_mask=True)
+            ids=model.generate(data.input_features.half().cuda(),attention_mask=data.attention_mask.cuda(),max_new_tokens=256)
+            words=processor.batch_decode(ids,skip_special_tokens=True)[0].strip()
+            print("STAGE audio chunk "+str(i),flush=True)
+            print(words)
+            captions.append(f"{i}\n{timestamp(start)} --> {timestamp(start+len(chunk))}\n{words}\n")
+        if a.output!="unused":
+            Path(a.output).with_suffix(".srt").write_text("\n".join(captions),encoding="utf8")
     elif a.mode=="Vision":
         from transformers import AutoProcessor,AutoModelForImageTextToText
         processor=AutoProcessor.from_pretrained(a.model,local_files_only=True)
@@ -51,7 +69,7 @@ def run(a):
     else:
         from diffusers import StableDiffusionPipeline, StableDiffusionImg2ImgPipeline
         cls = StableDiffusionPipeline
-        kwargs, opts = {}, dict(height=a.size,width=a.size)
+        kwargs, opts = {}, dict(height=a.height or a.size,width=a.width or a.size)
         if a.mode == "Remix":
             cls = StableDiffusionImg2ImgPipeline
             opts = dict(image=Image.open(a.input).convert("RGB").resize((a.size,a.size)))
@@ -62,12 +80,12 @@ def run(a):
             adapter.load_state_dict(load_file(a.input))
             cls = AnimateDiffPipeline
             kwargs["motion_adapter"] = adapter
-            opts.update(num_frames=16,guidance_scale=1.)
+            opts.update(num_frames=a.frames,guidance_scale=1.)
             if a.mode=="Animate":
                 from diffusers import AnimateDiffVideoToVideoPipeline
                 cls=AnimateDiffVideoToVideoPipeline
                 opts.pop("num_frames")
-                opts.update(video=[Image.open(a.reference).convert("RGB")]*16,strength=0.8)
+                opts.update(video=[Image.open(a.reference).convert("RGB")]*a.frames,strength=0.8)
         pipe = cls.from_pretrained(a.model, local_files_only=True, use_safetensors=True,
             variant="fp16",torch_dtype=torch.float16,**kwargs)
         if a.mode in ("Video","Animate"):
@@ -76,33 +94,51 @@ def run(a):
         if a.policy == "resident":
             pipe.to("cuda")
         else:
-            pipe.enable_vae_slicing()
-            pipe.enable_vae_tiling()
+            pipe.vae.enable_slicing()
+            pipe.vae.enable_tiling()
             if a.policy=="sequential": pipe.enable_sequential_cpu_offload()
             else: pipe.enable_model_cpu_offload()
         mark("loaded")
         def step(p,i,t,k):
+            print(f"STAGE step {i+1}/{p.num_timesteps}",flush=True)
             if i == p.num_timesteps-1: mark("denoised")
             return k
-        result = pipe(prompt=a.prompt, generator=torch.Generator().manual_seed(42),
+        result = pipe(prompt=a.prompt, generator=torch.Generator().manual_seed(a.seed),
                       num_inference_steps=a.steps, callback_on_step_end=step, **opts)
         if a.mode in ("Video","Animate"):
             from diffusers.utils import export_to_video
-            export_to_video(result.frames[0],a.output,fps=4)
+            export_to_video(result.frames[0],a.output,fps=a.fps)
         else:
             result.images[0].save(a.output)
     mark("finished")
     print(json.dumps(dict(mode=a.mode,policy=a.policy,size=a.size,steps=a.steps,
+                          width=a.width or a.size,height=a.height or a.size,seed=a.seed,
+                          frames=a.frames if a.mode in ("Video","Animate") else 1,
                           phase_elapsed_s_peak_allocated_MiB=stages)))
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     for field in ["mode","model","prompt","output"]: p.add_argument(field)
+    p.add_argument("--limit-mib",type=int,help="PyTorch allocator ceiling for reproducible pressure tests")
     p.add_argument("--input")
     p.add_argument("--reference")
     p.add_argument("--policy",default="offload",choices=["resident","offload","sequential"])
     p.add_argument("--size",type=int,default=None)
     p.add_argument("--steps",type=int,default=12)
+    p.add_argument("--seed",type=int,default=42)
+    p.add_argument("--frames",type=int,choices=(8,16),default=16)
+    p.add_argument("--fps",type=int,choices=range(1,31),default=4)
+    p.add_argument("--height",type=int,choices=range(256,769,64))
+    p.add_argument("--width",type=int,choices=range(256,769,64))
     args=p.parse_args()
+    if args.prompt=="@local-prompt": args.prompt=os.environ.pop("LVA_MEDIA_PROMPT")
     if args.size is None: args.size=512 if args.mode in ('Video','Animate') else 384
-    run(args)
+    try:
+        run(args)
+    except torch.cuda.OutOfMemoryError as error:
+        import sys
+        print(json.dumps(dict(error="cuda_oom",policy=args.policy,limit_mib=args.limit_mib,
+            allocated_mib=round(torch.cuda.memory_allocated()/2**20),
+            peak_mib=round(torch.cuda.max_memory_allocated()/2**20),
+            message=str(error)[:400])),file=sys.stderr)
+        sys.exit(42)

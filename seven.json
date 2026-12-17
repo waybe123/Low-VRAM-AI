@@ -1,0 +1,25 @@
+{
+  "text": "A rainbow forms when light is refracted, reflected, and dispersed in water droplets in the atmosphere, causing the spectrum of colors to be visible to the observer. [end of text]",
+  "plan": {
+    "architecture": "qwen2",
+    "layers": 28,
+    "context": 2048,
+    "kv": 112,
+    "weights": 4252,
+    "estimated": 5132,
+    "required_layers": 24,
+    "host_credit": 2463
+  },
+  "batch": 128,
+  "backend": "cuda",
+  "gpu_layers": 24,
+  "cache": "f16",
+  "cuda_buffers_MiB": {
+    "model": "3302.76",
+    "KV": "92.00",
+    "compute": "81.25"
+  },
+  "recovery": [],
+  "wall_s": 7.114,
+  "tokens_per_s": 30.54
+}

@@ -1,0 +1,54 @@
+Transcribe 11.948625087738037 STAGE init
+STAGE audio chunk 1
+Run Vigor models on smaller GPUs. Run Vigor models on smaller GPUs. Run Vigor models on smaller GPUs. Run Vigor models on smaller GPUs. Run Vigor models on smaller GPUs. Run Vigor models on smaller GPUs. Run Vigor models on smaller GPUs. Run Vigor models on smaller GPUs.
+STAGE audio chunk 2
+GPUs. Run bigger models on smaller GPUs.
+STAGE finished
+{"mode": "Transcribe", "policy": "offload", "size": 384, "steps": 12, "width": 384, "height": 384, "seed": 42, "frames": 1, "phase_elapsed_s_peak_allocated_MiB": {"init": [0.127, 0], "finished": [8.468, 96]}}
+
+Vision 10.489128112792969 STAGE init
+ There is a boat on the water.
+STAGE finished
+{"mode": "Vision", "policy": "offload", "size": 384, "steps": 12, "width": 384, "height": 384, "seed": 42, "frames": 1, "phase_elapsed_s_peak_allocated_MiB": {"init": [0.096, 0], "finished": [7.441, 933]}}
+
+Image 20.275277376174927 STAGE init
+STAGE loaded
+STAGE step 1/13
+STAGE step 2/13
+STAGE step 3/13
+STAGE step 4/13
+STAGE step 5/13
+STAGE step 6/13
+STAGE step 7/13
+STAGE step 8/13
+STAGE step 9/13
+STAGE step 10/13
+STAGE step 11/13
+STAGE step 12/13
+STAGE step 13/13
+STAGE denoised
+STAGE finished
+{"mode": "Image", "policy": "offload", "size": 384, "steps": 12, "width": 320, "height": 512, "seed": 42, "frames": 1, "phase_elapsed_s_peak_allocated_MiB": {"init": [0.087, 0], "loaded": [10.485, 581], "denoised": [15.076, 2326], "finished": [16.884, 2243]}}
+
+Remix 19.560003995895386 STAGE init
+STAGE loaded
+STAGE step 1/10
+STAGE step 2/10
+STAGE step 3/10
+STAGE step 4/10
+STAGE step 5/10
+STAGE step 6/10
+STAGE step 7/10
+STAGE step 8/10
+STAGE step 9/10
+STAGE step 10/10
+STAGE denoised
+STAGE finished
+{"mode": "Remix", "policy": "offload", "size": 384, "steps": 12, "width": 384, "height": 384, "seed": 42, "frames": 1, "phase_elapsed_s_peak_allocated_MiB": {"init": [0.091, 0], "loaded": [11.465, 581], "denoised": [14.364, 2500], "finished": [15.778, 2410]}}
+
+Animate 44.32629132270813 STAGE init
+STAGE loaded
+STAGE step 1/1
+STAGE denoised
+STAGE finished
+{"mode": "Animate", "policy": "offload", "size": 512, "steps": 2, "width": 512, "height": 512, "seed": 42, "frames": 16, "phase_elapsed_s_peak_allocated_MiB": {"init": [0.095, 0], "loaded": [28.017, 0], "denoised": [34.781, 3773], "finished": [40.384, 2733]}}

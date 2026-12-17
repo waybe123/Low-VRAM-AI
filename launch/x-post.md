@@ -1,0 +1,1 @@
+I tested SD 1.5 on a 6 GB RTX 3060 Laptop. Sequential offload cut peak tensor allocation from 2990 to 935 MiB. Same PNG, 12.94 → 20.28 s. Windows source, raw data and earlier preview download https://github.com/waybe123/Low-VRAM-AI

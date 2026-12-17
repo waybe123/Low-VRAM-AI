@@ -1,64 +1,76 @@
 # Low VRAM AI
 
-**Run bigger AI models on smaller GPUs.**
+**Run bigger AI models on smaller GPUs.** A Windows desktop runtime for local GGUF chat, SD 1.5 image generation, experimental video, visual questions and speech.
 
-Windows research preview • CPU and CUDA chat • diffusion • vision • speech
+On a 6 GiB RTX 3060 Laptop GPU, sequential CPU offload reduced peak SD 1.5 tensor allocations from **2,990 to 935 MiB**. The same seeded PNG took 20.28 seconds instead of 12.94. [See all twelve runs](images.json).
 
+[Download the last published Windows preview](https://github.com/waybe123/Low-VRAM-AI/releases/download/v0.2.0-preview/Low-VRAM-AI-Windows-x64-Portable.zip) · [Release history](https://github.com/waybe123/Low-VRAM-AI/releases) · [Acceptance checklist](ACCEPTANCE.md)
 
+> The link points to 0.2.0, an unsigned earlier preview. The current source adds a model library, a runtime repair, Wan experiments and dependency updates. These changes have not been promoted to stable. For older builds, review [troubleshooting](TROUBLESHOOTING.md) before using media features.
 
 ## Start on Windows
 
-1. Download the **Windows x64 portable ZIP** from [Releases](https://github.com/waybe123/Low-VRAM-AI/releases). Extract the entire folder and double-click Low-VRAM-AI.exe. This preview is unsigned.
-2. Open **Setup** to choose an output folder. Select **Use CPU and speech** to start offline. Browse for a local GGUF or explicitly opt into the Qwen2.5 0.5B Q4_K_M starter download (491 MB, Apache 2.0). Model weights are separate.
-3. For NVIDIA chat choose **Install CUDA** (about 770 MB). For diffusion, visual questions and transcription choose **Install media** (several GB, requires 14 GiB free). These install under %LOCALAPPDATA%/LowVRAMAI without a system Python installation. Check the session log for completion. Media models must be supplied separately.
-4. Choose a workload and click **Queue job**. Chat uses automatic GPU selection by default. Choose cpu or cuda to force one backend. **Tune chat** benchmarks batches 128 and 512 and saves the faster wall-time result only when the answers match.
+1. Extract the **entire ZIP** and open **Low-VRAM-AI.exe**. Choose an output folder in Setup. Leave Windows protections enabled.
+2. Choose **Get starter chat model** to download Qwen2.5 0.5B (491 MB) or browse to a trusted GGUF. The CPU path needs no CUDA toolkit. Current source offers a per-user Visual C++ repair if libraries are missing.
+3. Enter a prompt and click **Queue job**. For NVIDIA chat, use **Install CUDA** first. For optional image, video, vision and transcription jobs, use **Install media** and allow 14 GiB free space plus weights. The compatible driver is a separate prerequisite.
 
-Settings stay in the Low VRAM AI folder under your home directory. The app never starts a network server automatically. Treat local executables and models as trusted inputs. Review model licenses. Process arguments can expose prompts to other local software.
+![Windows desktop application](desktop.png)
 
-![Windows application](desktop.png)
+[Short demo with real app captures and video output](demo.gif) · [Setup and security](SECURITY.md) · [Hardware notes](HARDWARE.md)
 
-## CPU and CUDA on the same laptop
+## What ran on the test laptop?
 
-Qwen2.5 1.5B Instruct Q4_K_M, six CPU threads, 8192 context, identical prompt and answer. One run per setting, so these are observations rather than expected performance. [Raw measurements](comparison.json)
+| Task | Tested model | Evidence and limits |
+|---|---|---|
+| Chat | Qwen2.5 Instruct 0.5B, 1.5B, 3B, 7B | [Starter](starter.log), [repeated comparison](cached.json), [3B](larger.json), [7B hybrid](seven.json). The 7B Q4_K_S test used 24 GPU layers and a 2,048-token allocation. |
+| Images | SD 1.5 FP16 | [Watercolor](offload.png), [image remix](remix.png), [portrait](portrait.png) |
+| Text to video | AnimateDiff-Lightning 2-step with SD 1.5 | [512 × 512 at 4 fps](sail.mp4) and [512 × 320 at 8 fps](wide.mp4), 16 frames each |
+| Image conditioning | AnimateDiff video-to-video | [Lighthouse](animate.mp4) and [boat](boats.mp4). Source repeated as input to diffusion. Subtle motion, no identity guarantee. |
+| Experimental video | Wan 2.1 T2V 1.3B Q4_K_M | [448 × 256 cat](cat.mp4) has severe color distortion. [320 × 192 attempt](wan.mp4) failed the visual quality check despite decoding correctly. |
+| Vision | SmolVLM 256M Instruct and OpenCLIP ViT-B-32 | [Short answer](integration.log) and [image ranking](rank.txt) |
+| Audio | Whisper Tiny English and Windows speech | [WAV](sample.wav) and [ASR](asr.txt). Longer test had word errors. SRT uses approximate chunk timing. |
 
-| Backend | Batch | Decode tokens/s | End to end | Sampled device use | Process tree RSS |
-|---|---:|---:|---:|---:|---:|
-| CPU | 128 | 29.20 | 3.469 s | 376 MiB | 1873 MiB |
-| CUDA | 128 | 184.60 | 2.056 s | 1708 MiB | 1467 MiB |
-| CPU | 512 | 29.45 | 3.437 s | 362 MiB | 1873 MiB |
-| CUDA | 512 | 177.91 | 2.091 s | 1950 MiB | 1483 MiB |
+Model library downloads are opt-in. Files are checked against [the manifest](catalog.json). Cached files, the Qwen download and an interrupted [Whisper tokenizer transfer](resume.log) were exercised. A fresh full download of every model from the packaged app remains unverified. No model weights are bundled. Review [third-party terms](THIRD_PARTY_NOTICES.md).
 
-Sampled peaks can miss spikes. Device use includes other applications. RSS can double-count shared pages. End-to-end time includes planning and startup. Decode speed excludes both. [Qwen2.5 3B](larger.json) also ran with all 37 layers on CUDA.
+## How much memory does offloading save?
 
-## What fits on a 6 GB laptop?
+![Memory and latency comparison](allocation.svg)
 
-On one RTX 3060 Laptop GPU with 16 GB system memory, SD 1.5 generated the same PNG with two execution policies. Moving components between CPU and GPU and enabling VAE slicing and tiling reduced peak PyTorch tensor allocations by **658 MiB (22%)**. This measures allocated tensors, excluding CUDA context and allocator reserves. The two trials ran in order with different cache conditions. Do not infer a speedup.
+| SD 1.5 policy | Peak tensor allocation | Sampled host RSS | End-to-end median |
+|---|---:|---:|---:|
+| Resident | 2,990 MiB | 2,134 MiB | 12.94 s |
+| Model offload | 2,332 MiB | 4,123 MiB | 14.11 s |
+| Sequential | 935 MiB | 3,470 MiB | 20.28 s |
 
-| 384 × 384, seed 42, 12 steps | Peak allocated | Load to finish including setup inside run |
-|---|---:|---:|
-| [Resident](resident.json) | 2,990 MiB | 65.809 s |
-| [Offload](offload.json) | 2,332 MiB | 13.058 s |
+One warm-up and three measured runs per policy. All twelve PNG hashes matched in that environment. Library upgrades changed the PNG, so comparisons are only valid within a dependency set. [CSV](images.csv) · [Raw JSON](images.json) · [Methodology](BENCHMARKS.md).
 
-![Generated watercolor lighthouse](offload.png) ![Remix at sunset](remix.png)
+With a **1,800 MiB PyTorch allocator cap**, normal offload failed at 1,740 MiB allocated. The worker exited, a new process used sequential offload under the same cap and produced the same PNG as the uncapped run on the updated stack. [Recovery data](retested.json). The operating system and other processes retained GPU memory.
 
-[Raw CPU results](chat.json) · [Image ranking](rank.txt) · [Speech sample](sample.wav) · [Validation and limitations](PROGRESS.md)
+## Is chat faster than llama.cpp?
 
-## Local media models
+The same llama.cpp build does the inference. With matching batch and context, median end-to-end times were **1.850 s directly** and **1.858 s through automatic planning**. A 14-layer hybrid configuration cut sampled whole-device use by 532 MiB while latency increased to 2.612 s. [Raw JSON](cached.json) · [CSV](cached.csv). No speed advantage over the engine is established.
 
-The first installation downloads dependencies. Inference uses local model directories. Select the indicated files with Browse.
+## How the runtime works
 
-* Vision uses [SmolVLM 256M](https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct) with a local picture and question. [Example answer](vision.txt)
-* Transcribe uses [Whisper Tiny English](https://huggingface.co/openai/whisper-tiny.en) with a 16-bit PCM WAV of up to 30 seconds. [Example output](asr.txt)
-* Speech uses a Windows voice. No weights required.
-* Animate uses the same SD 1.5 folder and adapter as Video, followed by a reference image. [Example clip](animate.mp4)
+```mermaid
+flowchart LR
+  A[Desktop / SDK / loopback chat API] --> B[GGUF planner or media settings]
+  B --> C[Windows job lock]
+  C --> D[llama.cpp CPU or CUDA]
+  C --> E[Python media process]
+  C --> F[Wan Vulkan process]
+  E -->|CUDA allocation error only| G[One sequential retry]
+  E --> H[Local SQLite measurements]
+```
 
-* Image and Remix take a local [SD 1.5](https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5) Diffusers directory with FP16 safetensors including the safety checker. Remix prompts for a source image, resized to a square.
-* Rank uses [OpenCLIP ViT-B-32](https://huggingface.co/laion/CLIP-ViT-B-32-laion2B-s34B-b79K) open_clip_model.safetensors and a local image. Enter comma-separated labels for cosine similarities.
-* Video is experimental. Choose the SD folder and then the [ByteDance 2-step Diffusers adapter](https://huggingface.co/ByteDance/AnimateDiff-Lightning). See quality caveats before using.
+The planner reads GGUF metadata, estimates grouped-query KV allocation, reserves workspace, and limits GPU layers using free memory. Chat tuning compares two real batch sizes and saves a profile only when both outputs agree. Media estimates include a safety margin. [Calibration](calibration.json) did not improve average error on unseen image shapes, so reuse is now restricted to matching settings.
 
-## Build and reproduce
+![Generated watercolor](offload.png) ![Remix](remix.png)
 
-From a fresh checkout on Windows activate a Python 3.12 virtual environment, install requirements.txt and run build.ps1 in PowerShell. This downloads the hash-checked [llama.cpp build](https://github.com/ggml-org/llama.cpp/releases/tag/b13171). Run `python -m unittest -v` for CPU tests.
+## Reproduce the results
+
+Use a Windows Python 3.12 virtual environment with requirements.txt, then run build.ps1 on a fresh checkout. The build downloads a hash-checked CPU backend. See [developer notes](DEVELOPING.md), [contribution guide](CONTRIBUTING.md), [test report](TESTS.md) and [known gaps](ACCEPTANCE.md).
+
 
 ```powershell
 python smoke.py $gguf

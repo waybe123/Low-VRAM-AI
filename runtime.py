@@ -71,16 +71,42 @@ def metadata(path):
             else: raise ValueError("Unknown GGUF field type")
         return fields
 
-def plan(path):
-    fields=metadata(path)
+from functools import lru_cache
+
+@lru_cache(maxsize=16)
+def _cached_metadata(path,size,modified):
+    return metadata(path)
+
+def plan(path,backend="auto",layer_limit=None):
+    path=Path(path).resolve()
+    info=path.stat()
+    fields=_cached_metadata(path,info.st_size,info.st_mtime_ns)
     arch=fields["general.architecture"]
     if arch not in ("qwen2","llama","mistral"): raise ValueError("Unsupported GGUF architecture")
     def get(key): return int(fields[arch+"."+key])
     heads=get("attention.head_count")
     if heads<=0: raise ValueError("Invalid head count")
-    return dict(architecture=arch,layers=get("block_count"),**budget((Path(path).stat().st_size+M-1)//M,
-        get("block_count"),get("attention.head_count_kv") if arch+".attention.head_count_kv" in fields else heads,
-        get("embedding_length")//heads,get("context_length"),hardware()["available"]))
+    weights=(info.st_size+M-1)//M
+    available=psutil.virtual_memory().available//M
+    blocks=get("block_count")
+    def fit(room):
+        return dict(architecture=arch,layers=blocks,**budget(weights,blocks,
+            get("attention.head_count_kv") if arch+".attention.head_count_kv" in fields else heads,
+            get("embedding_length")//heads,get("context_length"),room))
+    try:
+        return fit(available)
+    except MemoryError:
+        if __package__: from .installer import CUDA
+        else: from installer import CUDA
+        if backend=="cpu" or not (CUDA/"llama-completion.exe").is_file(): raise
+        # Only count 70% of estimated offloaded weight savings. Retain headroom for mapping and staging.
+        free=hardware()["free"]
+        candidate=fit(available+weights)
+        layers=min(layers_for(candidate,free),layer_limit if layer_limit is not None else blocks+1)
+        credit=int(.70*weights*layers/(blocks+1))
+        config=fit(available+credit)
+        config.update(required_layers=layers,host_credit=credit)
+        return config
 
 def layers_for(config,free):
     usable=free-config["kv"]-1152
@@ -108,25 +134,68 @@ def reservation(timeout=300):
             handle.seek(0)
             msvcrt.locking(handle.fileno(),msvcrt.LK_UNLCK,1)
 
-def chat(path,prompt,batch=None,backend="auto"):
-    with reservation():
-        return _generate(path,prompt,batch,backend)
+def launch(cmd,*,cancel=None,progress=None,stream_text=None,**kwargs):
+    """Drain both pipes while waiting. Always reap the owned process on exceptions."""
+    if cancel is None and progress is None and stream_text is None:
+        return subprocess.run(cmd,**kwargs)
+    import threading
+    timeout=kwargs.pop("timeout",1800)
+    kwargs.pop("capture_output",None)
+    if cancel and cancel.is_set(): raise InterruptedError("Cancelled")
+    with subprocess.Popen(cmd,stdout=subprocess.PIPE,stderr=subprocess.PIPE,**kwargs) as proc:
+        out,err=[],[]
+        def read(stream,buffer):
+            if stream is proc.stdout and stream_text:
+                while token:=stream.read(1):
+                    buffer.append(token)
+                    stream_text(token)
+                return
+            for line in stream:
+                buffer.append(line)
+                if progress and line.startswith("STAGE "): progress(line.strip())
+        readers=[threading.Thread(target=read,args=(pipe,buffer)) for pipe,buffer in
+                 ((proc.stdout,out),(proc.stderr,err))]
+        for t in readers: t.start()
+        end=time.monotonic()+timeout
+        try:
+            while proc.poll() is None:
+                if cancel and cancel.is_set(): raise InterruptedError("Cancelled")
+                if time.monotonic()>end: raise TimeoutError("Job timed out")
+                time.sleep(.1)
+        finally:
+            if proc.poll() is None: proc.kill()
+            proc.wait()
+            for t in readers: t.join()
+        return subprocess.CompletedProcess(cmd,proc.returncode,"".join(out),"".join(err))
 
-def _generate(path,prompt,batch,backend):
+def chat(path,prompt,batch=None,backend="auto",**options):
+    with reservation():
+        return _generate(path,prompt,batch,backend,**options)
+
+def _generate(path,prompt,batch,backend,cancel=None,layer_limit=None,kv="f16",context=None,stream_text=None):
     import re,sys
-    if __package__: from .installer import CUDA
-    else: from installer import CUDA
+    if __package__: from .installer import CUDA,native_env
+    else: from installer import CUDA,native_env
     if backend not in ("auto","cpu","cuda"): raise ValueError("Invalid backend")
-    config=plan(path)
+    config=plan(path,backend,layer_limit)
     exe=Path(sys.executable if getattr(sys,"frozen",False) else __file__).parent/"llama"/"llama-completion.exe"
     if not getattr(sys,"frozen",False) and os.getenv("LVA_LLAMA_DIR"):
         exe=Path(os.environ["LVA_LLAMA_DIR"])/exe.name
     gpu=CUDA/exe.name
     layers=layers_for(config,hardware()["free"]) if gpu.exists() and backend!="cpu" else 0
+    if layer_limit is not None: layers=min(layers,max(0,int(layer_limit)))
+    if kv not in ("f16","q8_0"): raise ValueError("Unsupported cache type")
+    if context is not None:
+        if not 512<=context<=config["context"]: raise ValueError("Context exceeds safe plan")
+        config["kv"]=(config["kv"]*context+config["context"]-1)//config["context"]
+        config["context"]=context
+    if kv=="q8_0": config["kv"]=(config["kv"]*17+31)//32
+    config["estimated"]=config["weights"]+config["kv"]+768
+    if layers<config.get("required_layers",0): raise MemoryError("GPU budget changed. Recheck free memory.")
     if backend=="cuda" and not layers: raise MemoryError("CUDA unavailable or insufficient free VRAM")
     start=time.perf_counter()
     retries=[]
-    for count in ([layers,0] if layers and backend=="auto" else [layers]):
+    for count in ([layers,0] if layers and backend=="auto" and not config.get("required_layers") else [layers]):
         device="cuda" if count else "cpu"
         profile=profile_path(path,device)
         selected=batch or 128
@@ -135,22 +204,28 @@ def _generate(path,prompt,batch,backend):
                 saved=json.loads(profile.read_text())["batch"]
                 if saved in (128,512): selected=saved
             except (ValueError,KeyError,TypeError,OSError): pass
-        proc=subprocess.run([str(gpu if count else exe),"-m",str(Path(path).resolve()),
-            "-c",str(config["context"]),"-b",str(selected),"-t","6","-ngl",str(count),
-            "-n","128","--temp","0","-s","42","--verbosity","4","-cnv","-st",
-            "--no-display-prompt","-p",prompt],stdin=subprocess.DEVNULL,
-            capture_output=True,encoding="utf8",errors="replace",timeout=300,creationflags=0x08000000)
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            prompt_file=Path(tmp)/"prompt.txt"
+            prompt_file.write_text(prompt,encoding="utf8")
+            proc=launch([str(gpu if count else exe),"-m",str(Path(path).resolve()),
+                "-c",str(config["context"]),"-b",str(selected),"-ub",str(min(selected,256)),
+                "-ctk",kv,"-ctv",kv,"-t","6","-ngl",str(count),
+                "-n","128","--temp","0","-s","42","--verbosity","4","-cnv","-st",
+                "--no-display-prompt","-f",str(prompt_file)],stdin=subprocess.DEVNULL,env=native_env(),
+                capture_output=True,encoding="utf8",errors="replace",timeout=300,
+                creationflags=0x08000000,cancel=cancel,stream_text=stream_text)
         actual=re.search(r"offloaded (\d+)/\d+ layers to GPU",proc.stderr)
         used=int(actual.group(1)) if actual else 0
         if proc.returncode or (count and not used):
-            if count and backend=="auto":
+            if count and backend=="auto" and not config.get("required_layers"):
                 retries.append("CUDA failed or offloaded no layers. Retried on CPU.")
                 continue
-            raise RuntimeError(proc.stderr[-600:])
+            raise RuntimeError(proc.stderr[-600:] or f"Native engine failed ({proc.returncode}). Check Visual C++ in Setup.")
         rate=re.search(r"common_perf_print:\s+eval time.*?([0-9.]+) tokens per second",proc.stderr)
         buffers=re.findall(r"CUDA0\s+(\w+) buffer size =\s*([0-9.]+) MiB",proc.stderr)
         return dict(text=proc.stdout.strip(),plan=config,batch=selected,backend=device,
-            gpu_layers=used,cuda_buffers_MiB=dict(buffers),recovery=retries,
+            gpu_layers=used,cache=kv,cuda_buffers_MiB=dict(buffers),recovery=retries,
             wall_s=round(time.perf_counter()-start,3),tokens_per_s=float(rate[1]) if rate else None)
 
 def profile_path(path,device):
@@ -161,15 +236,26 @@ def profile_path(path,device):
     key=f"{Path(path).resolve()}-{stat.st_size}-{stat.st_mtime_ns}-{device}"
     return ROOT/"profiles"/(hashlib.sha256(key.encode()).hexdigest()+".json")
 
-def tune(path,backend="auto"):
+def tune(path,backend="auto",cancel=None,objective="speed"):
     prompt="Describe the water cycle in three short sentences."
-    trials=[chat(path,prompt,b,backend) for b in (128,512)]
-    best=min(trials,key=lambda x:x["wall_s"])
+    if objective not in ("speed","memory","balanced"): raise ValueError("Unsupported objective")
+    trials=[chat(path,prompt,b,backend,cancel=cancel) for b in (128,512)]
+    def cost(row):
+        buffers=sum(float(v) for v in row["cuda_buffers_MiB"].values())
+        return (row["wall_s"],buffers)
+    fastest,least=[min(cost(t)[i] for t in trials) for i in (0,1)]
+    def score(t):
+        delay,memory=cost(t)
+        if objective=="memory": return memory,delay
+        if objective=="balanced": return delay/fastest+memory/max(1,least),delay
+        return delay,memory
+    if trials[0]["backend"]!=trials[1]["backend"]: raise ValueError("Different devices. No profile saved.")
+    best=min(trials,key=score)
     if trials[0]["text"]!=trials[1]["text"] or not best["text"]:
         raise ValueError("Outputs differ or empty. Profile not saved.")
     profile=profile_path(path,best["backend"])
     profile.parent.mkdir(parents=True,exist_ok=True)
-    profile.write_text(json.dumps(dict(batch=best["batch"],wall_s=best["wall_s"])))
+    profile.write_text(json.dumps(dict(batch=best["batch"],wall_s=best["wall_s"],objective=objective)))
     return trials
 
 def speak(prompt,output):
@@ -189,3 +275,26 @@ if __name__=="__main__":
     p.add_argument("prompt")
     args=p.parse_args()
     print(json.dumps(dict(host=hardware(),runs=[chat(args.model,args.prompt,b) for b in (512,128)]),indent=2))
+
+def run_worker(cmd,task,report=lambda message: None,cancel=None,progress=None):
+    """Only retry a typed CUDA allocation failure. Preserve inputs and allocator limit."""
+    if __package__: from .installer import native_env
+    else: from installer import native_env
+    cmd=list(cmd)
+    env=native_env()
+    if len(cmd)>5 and str(cmd[2]).endswith("media.py"):
+        env["LVA_MEDIA_PROMPT"]=cmd[5]
+        cmd[5]="@local-prompt"
+    with reservation():
+        for policy in ("offload","sequential"):
+            result=launch([*cmd,"--policy",policy],capture_output=True,cancel=cancel,progress=progress,timeout=1800,env=env,
+                                  encoding="utf8",errors="replace",creationflags=0x08000000)
+            if not result.returncode: return result.stdout
+            detail=result.stderr.strip().splitlines()
+            try: failure=json.loads(detail[-1])
+            except (ValueError,IndexError): failure={}
+            if (result.returncode!=42 or not isinstance(failure,dict)
+                or failure.get("error")!="cuda_oom" or policy=="sequential"
+                or task not in ("Image","Remix","Video","Animate")):
+                raise RuntimeError(result.stderr[-1000:] or f"Worker exited {result.returncode}")
+            report(failure)

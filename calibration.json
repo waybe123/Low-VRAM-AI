@@ -1,0 +1,72 @@
+{
+  "rows": [
+    {
+      "width": 384,
+      "height": 384,
+      "seed": 20,
+      "training": true,
+      "observed": 2332,
+      "prior": 2210,
+      "calibrated": 2210
+    },
+    {
+      "width": 384,
+      "height": 384,
+      "seed": 21,
+      "training": true,
+      "observed": 2332,
+      "prior": 2210,
+      "calibrated": 2210
+    },
+    {
+      "width": 384,
+      "height": 384,
+      "seed": 22,
+      "training": true,
+      "observed": 2332,
+      "prior": 2210,
+      "calibrated": 2210
+    },
+    {
+      "width": 320,
+      "height": 512,
+      "seed": 23,
+      "training": false,
+      "observed": 2326,
+      "prior": 2255,
+      "calibrated": 2379
+    },
+    {
+      "width": 512,
+      "height": 512,
+      "seed": 24,
+      "training": false,
+      "observed": 2373,
+      "prior": 2522,
+      "calibrated": 2661
+    },
+    {
+      "width": 320,
+      "height": 320,
+      "seed": 25,
+      "training": false,
+      "observed": 2315,
+      "prior": 2088,
+      "calibrated": 2203
+    }
+  ],
+  "prior": {
+    "n": 3,
+    "mae_MiB": 149,
+    "mape_percent": 6.379012625117589,
+    "under": 2,
+    "over": 1
+  },
+  "calibrated": {
+    "n": 3,
+    "mae_MiB": 151,
+    "mape_percent": 6.417712947710311,
+    "under": 1,
+    "over": 2
+  }
+}

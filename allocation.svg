@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 278" font-family="Segoe UI, sans-serif" fill="#e6f1fb">
+<rect width="860" height="278" fill="#101824" rx="16"/>
+<text x="24" y="40" font-size="22" font-weight="bold">SD 1.5 • peak allocated GPU tensors</text>
+<text x="24" y="67" font-size="15">RTX 3060 Laptop • 384 × 384 • median of three trials after warm-up</text>
+<text x="24" y="118" font-size="17">Resident</text>
+<rect x="162" y="100" width="448.5" height="24" rx="4" fill="#8bb4cd"/>
+<text x="640" y="118" font-size="16">2990 MiB  /  12.94 s</text>
+<text x="24" y="176" font-size="17">Model offload</text>
+<rect x="162" y="158" width="349.8" height="24" rx="4" fill="#5bd7ec"/>
+<text x="640" y="176" font-size="16">2332 MiB  /  14.11 s</text>
+<text x="24" y="234" font-size="17">Sequential</text>
+<rect x="162" y="216" width="140.25" height="24" rx="4" fill="#68e6c3"/>
+<text x="640" y="234" font-size="16">935 MiB  /  20.28 s</text>
+</svg>

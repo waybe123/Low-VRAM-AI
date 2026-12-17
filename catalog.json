@@ -1,0 +1,306 @@
+{
+  "qwen": {
+    "repo": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+    "rev": "9217f5db79a29953eb74d5343926648285ec7e67",
+    "tasks": [
+      "Chat"
+    ],
+    "precision": "Q4_K_M",
+    "license": "Apache-2.0",
+    "vram": 0,
+    "ram": 4,
+    "files": [
+      {
+        "file": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+        "size": 491400032,
+        "sha": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
+      }
+    ]
+  },
+  "sd15": {
+    "repo": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+    "rev": "451f4fe16113bff5a5d2269ed5ad43b0592e9a14",
+    "tasks": [
+      "Image",
+      "Remix"
+    ],
+    "precision": "FP16",
+    "license": "CreativeML Open RAIL-M",
+    "vram": 3,
+    "ram": 8,
+    "files": [
+      {
+        "file": "feature_extractor/preprocessor_config.json",
+        "size": 342,
+        "sha": "2a1da83b5e1032aaeef397552ddb408dca0d8cd1dc58f61bf6abf38d6f33a0a2"
+      },
+      {
+        "file": "model_index.json",
+        "size": 541,
+        "sha": "e2f6f22e274374010aec30c79eb2d6e53fff4a36ac0225523a92cb2d41a83347"
+      },
+      {
+        "file": "safety_checker/config.json",
+        "size": 4723,
+        "sha": "5dd77a06cbd9b155060bd58deb81ffd1aafc1c6d7970acac674c1128bd4edfe2"
+      },
+      {
+        "file": "safety_checker/model.fp16.safetensors",
+        "size": 608018440,
+        "sha": "08902f19b1cfebd7c989f152fc0507bef6898c706a91d666509383122324b511"
+      },
+      {
+        "file": "scheduler/scheduler_config.json",
+        "size": 308,
+        "sha": "699cce92eb7c122e2eb7dfdea78e6187fda76a5ed4a8e42319b85610e620e091"
+      },
+      {
+        "file": "text_encoder/config.json",
+        "size": 617,
+        "sha": "845df614cb9327ae7bbea027316246fae917827407da6df13572e41b5f93b4cc"
+      },
+      {
+        "file": "text_encoder/model.fp16.safetensors",
+        "size": 246144864,
+        "sha": "77795e2023adcf39bc29a884661950380bd093cf0750a966d473d1718dc9ef4e"
+      },
+      {
+        "file": "tokenizer/merges.txt",
+        "size": 524619,
+        "sha": "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a"
+      },
+      {
+        "file": "tokenizer/special_tokens_map.json",
+        "size": 472,
+        "sha": "c4864a9376a8401918425bed71fc14fc0e81f9b59ec45c1cf96cccb2df508eac"
+      },
+      {
+        "file": "tokenizer/tokenizer_config.json",
+        "size": 806,
+        "sha": "00439066fcba73de57644cf41e4e3b9f2dbb09d7f3fc2005898ba52399045882"
+      },
+      {
+        "file": "tokenizer/vocab.json",
+        "size": 1059962,
+        "sha": "e089ad92ba36837a0d31433e555c8f45fe601ab5c221d4f607ded32d9f7a4349"
+      },
+      {
+        "file": "unet/config.json",
+        "size": 743,
+        "sha": "78f474de6bab3d893868f37be97b636ae65c0df3073ed3256ca458ff599b5f96"
+      },
+      {
+        "file": "unet/diffusion_pytorch_model.fp16.safetensors",
+        "size": 1719125304,
+        "sha": "c83908253f9a64d08c25fc90874c9c8aef9a329ce1ca5fb909d73b0c83d1ea21"
+      },
+      {
+        "file": "vae/config.json",
+        "size": 547,
+        "sha": "786a7d21647ddea6a04b9675c03d3cb45e90a2f3c6da5fbda2c54ade040036de"
+      },
+      {
+        "file": "vae/diffusion_pytorch_model.fp16.safetensors",
+        "size": 167335342,
+        "sha": "4fbcf0ebe55a0984f5a5e00d8c4521d52359af7229bb4d81890039d2aa16dd7c"
+      }
+    ]
+  },
+  "motion": {
+    "repo": "ByteDance/AnimateDiff-Lightning",
+    "rev": "027c893eec01df7330f5d4b733bc9485ee02e8b2",
+    "tasks": [
+      "Video",
+      "Animate"
+    ],
+    "precision": "FP16",
+    "license": "CreativeML Open RAIL-M",
+    "vram": 4,
+    "ram": 12,
+    "files": [
+      {
+        "file": "animatediff_lightning_2step_diffusers.safetensors",
+        "size": 907702248,
+        "sha": "fbd62904484d3e0842aa6c2f12d919ef91bacac45d36b1a13ae1ba10b5da4fdd"
+      }
+    ]
+  },
+  "smol": {
+    "repo": "HuggingFaceTB/SmolVLM-256M-Instruct",
+    "rev": "d039ab0d4b9311b617e8ffec1d06c8464364aeb3",
+    "tasks": [
+      "Vision"
+    ],
+    "precision": "FP16",
+    "license": "Apache-2.0",
+    "vram": 2,
+    "ram": 6,
+    "files": [
+      {
+        "file": "added_tokens.json",
+        "size": 4739,
+        "sha": "74135b8664b56088c0006f1c8e848d79a8eba003411f72ebf1dc2ee96227be3a"
+      },
+      {
+        "file": "chat_template.json",
+        "size": 516,
+        "sha": "12462caec000542ca1bb73cd0ba25aaf320d90335fc46731fa6a8355ea34bd26"
+      },
+      {
+        "file": "config.json",
+        "size": 7353,
+        "sha": "b70fb4bfde88df9eeebc9d8ff523733b8bf70d6c9b06c610325960e06ae9db52"
+      },
+      {
+        "file": "generation_config.json",
+        "size": 136,
+        "sha": "067a2a54e5f87162ecac6e0e911cc4665fc8f7f3324794ecbac0f76badb56636"
+      },
+      {
+        "file": "merges.txt",
+        "size": 466391,
+        "sha": "0b54e8aa4e53d5383e2e4bc635a56b43f9647f7b13832d5d9ecd8f82dac4f510"
+      },
+      {
+        "file": "model.safetensors",
+        "size": 513028808,
+        "sha": "74dea5904032e5ae99a2e0eef5179e6ac0f1dedc3ab0c7c2a5d4d387c843203e"
+      },
+      {
+        "file": "preprocessor_config.json",
+        "size": 486,
+        "sha": "6cb6e36d6fcb88ca1502c4a26750715dc3e7dedddc9a8f17b27d8d167d1457e7"
+      },
+      {
+        "file": "processor_config.json",
+        "size": 68,
+        "sha": "e7bff42da73ae9eec9042ef20e066e11f1ee20f025358ff79131e3c0fb549b46"
+      },
+      {
+        "file": "special_tokens_map.json",
+        "size": 1069,
+        "sha": "aa0ff906077086dfa9734a7f97f68c825877a48f9468807be65504495cdeef09"
+      },
+      {
+        "file": "tokenizer.json",
+        "size": 3548256,
+        "sha": "5ece781dc8d2b2f3e2f289ca0ae50b17cfc27dd27bfe7971bb8241e0b964331a"
+      },
+      {
+        "file": "tokenizer_config.json",
+        "size": 28336,
+        "sha": "8a68fb58021bc3df79d70f3d5fa79d2e709083872be1f6965cc9bcd12f3ba66a"
+      },
+      {
+        "file": "vocab.json",
+        "size": 800662,
+        "sha": "82b84012e3add4d01d12ba14442026e49b8cbbaead1f79ecf3d919784f82dc79"
+      }
+    ]
+  },
+  "whisper": {
+    "repo": "openai/whisper-tiny.en",
+    "rev": "87c7102498dcde7456f24cfd30239ca606ed9063",
+    "tasks": [
+      "Transcribe"
+    ],
+    "precision": "FP16",
+    "license": "Apache-2.0",
+    "vram": 1,
+    "ram": 4,
+    "files": [
+      {
+        "file": "added_tokens.json",
+        "size": 34604,
+        "sha": "560be47bea388757f8d4cc185c5d82067426cbb6361e38016dd90ddc01ab203a"
+      },
+      {
+        "file": "config.json",
+        "size": 1937,
+        "sha": "b5366317df280f79e6cc366f259f379674f81a8721d458acf2e00680ccb10b1d"
+      },
+      {
+        "file": "generation_config.json",
+        "size": 1621,
+        "sha": "38744c19d5cede6ff4dab5079c6d6ddc02ca726960bbef208fb602ad5a030eab"
+      },
+      {
+        "file": "merges.txt",
+        "size": 456318,
+        "sha": "1ce1664773c50f3e0cc8842619a93edc4624525b728b188a9e0be33b7726adc5"
+      },
+      {
+        "file": "model.safetensors",
+        "size": 151060136,
+        "sha": "db59695928ded6043adaef491a53ef4e12da9611184d77c53baa691a60b958ad"
+      },
+      {
+        "file": "normalizer.json",
+        "size": 52666,
+        "sha": "bf1c507dc8724ca9cf9903640dacfb69dae2f00edee4f21ceba106a7392f26dd"
+      },
+      {
+        "file": "preprocessor_config.json",
+        "size": 184990,
+        "sha": "9b5cd03a36fbb8a627c64d98a5b5b126ead95a77720723944487311f0110b666"
+      },
+      {
+        "file": "special_tokens_map.json",
+        "size": 1830,
+        "sha": "014f8f802366ed818919550be0ad9e35907327cb9e142e8aaa102420f460bda8"
+      },
+      {
+        "file": "tokenizer.json",
+        "size": 2405679,
+        "sha": "5eb60cec1e77aeeb6869a2bb5a8e01a84c3fe5d072d75369343021fe6f5310d0"
+      },
+      {
+        "file": "tokenizer_config.json",
+        "size": 805,
+        "sha": "14f84bdf4b9ecdbd4738ddc81c17a1baedfc02bb93c6e049c951e15a1b40b70d"
+      },
+      {
+        "file": "vocab.json",
+        "size": 798156,
+        "sha": "3ba3c3109ff33976c4bd966589c11ee14fcaa1f4c9e5e154c2ed7f99d80709e7"
+      }
+    ]
+  },
+  "wan": {
+    "repo": "Wan2.1 \u2022 samuelchristlie / city96 / Comfy-Org",
+    "rev": "",
+    "tasks": [
+      "Wan"
+    ],
+    "precision": "Q4_K_M",
+    "license": "See component terms",
+    "vram": 5,
+    "ram": 12,
+    "files": [
+      {
+        "repo": "samuelchristlie/Wan2.1-T2V-1.3B-GGUF",
+        "file": "wan.gguf",
+        "rev": "5a512b15fc35d1b67a074cfe55a591be9e9ef9b5",
+        "sha": "1e22a68152e6c4432524c61c78185efa35e6b305483ceb5fe238b2d51964cea7",
+        "size": 982716640,
+        "remote": "Wan2.1-T2V-1.3B-Q4_K_M.gguf"
+      },
+      {
+        "repo": "city96/umt5-xxl-encoder-gguf",
+        "file": "umt5.gguf",
+        "rev": "b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7",
+        "sha": "17cf97a5bbbc60a646d6105b832b6f657ce904a8a1ad970e4b59df0c67584a40",
+        "size": 3655145312,
+        "remote": "umt5-xxl-encoder-Q4_K_M.gguf"
+      },
+      {
+        "repo": "Comfy-Org/Wan_2.1_ComfyUI_repackaged",
+        "file": "vae.safetensors",
+        "rev": "d6258323e18f14c60d37899da97ca555f3118259",
+        "sha": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
+        "size": 253815318,
+        "remote": "split_files/vae/wan_2.1_vae.safetensors"
+      }
+    ]
+  }
+}
