@@ -1,0 +1,68 @@
+"""Defensive regression checks. No external network or models required."""
+import hashlib,http.client,tempfile,threading,unittest,zipfile
+from pathlib import Path
+from unittest.mock import patch
+import api,installer
+
+class SecurityTests(unittest.TestCase):
+    def test_dependency_manifest(self):
+        specs=Path(installer.__file__).with_name("media-lock.txt").read_text().splitlines()
+        self.assertTrue(specs)
+        names=set()
+        for line in specs:
+            name=line.split("==")[0]
+            self.assertNotIn(name,names)
+            names.add(name)
+            self.assertRegex(line,r"^[a-zA-Z0-9_.-]+==[0-9a-zA-Z.+-]+( --hash=sha256:[0-9a-f]{64})+$")
+        self.assertIn("opencv-python-headless",names)
+
+    def reject_archive(self,*entries):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"input.zip"
+            with zipfile.ZipFile(path,"w") as z:
+                for entry in entries: z.writestr(entry,"test")
+            digest=hashlib.sha256(path.read_bytes()).hexdigest()
+            with self.assertRaises(ValueError):
+                installer.fetch(("",digest),Path(tmp),lambda _:None,path)
+            self.assertEqual(list(Path(tmp).iterdir()),[path])
+
+    def test_windows_reserved_paths(self):
+        for name in ("CON.txt","lpt1","name.","file:other","item ","bad/inner","..","package.zip"):
+            with self.subTest(name=name): self.reject_archive(name)
+    def test_case_collision(self):
+        self.reject_archive("Readme","README")
+    def test_link(self):
+        link=zipfile.ZipInfo("link")
+        link.external_attr=0o120777<<16
+        self.reject_archive(link)
+
+    def request(self,headers):
+        with api.HTTPServer(("127.0.0.1",0),api.Handler) as server, patch.object(api,"chat") as chat:
+            server.auth=b"Bearer test"
+            server.model="unused"
+            server.timeout=3
+            thread=threading.Thread(target=server.handle_request)
+            thread.start()
+            conn=http.client.HTTPConnection(*server.server_address,timeout=4)
+            try:
+                body=b'{"prompt":"test"}'
+                conn.putrequest("POST","/chat")
+                conn.putheader("Authorization","Bearer test")
+                conn.putheader("Content-Length",str(len(body)))
+                for key,value in headers: conn.putheader(key,value)
+                conn.endheaders(body)
+                response=conn.getresponse()
+                response.read()
+                chat.assert_not_called()
+                return response.status
+            finally:
+                conn.close()
+                thread.join(4)
+    def test_browser_request(self):
+        for header in [("Origin",""),("Sec-Fetch-Site","cross-site")]:
+            self.assertEqual(self.request([header]),403)
+    def test_duplicate_auth(self):
+        self.assertEqual(self.request([("Authorization","Bearer test")]),401)
+    def test_body_framing(self):
+        self.assertEqual(self.request([("Transfer-Encoding","")]),400)
+        self.assertEqual(self.request([("Content-Length","17")]),400)

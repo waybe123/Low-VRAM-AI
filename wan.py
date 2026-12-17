@@ -1,10 +1,10 @@
 """Experimental Windows Wan inference with local stable-diffusion.cpp and imageio-ffmpeg."""
 from pathlib import Path
 import sys,os,subprocess,tempfile,time,json,psutil
-from runtime import hardware,reservation
+from runtime import hardware,reservation,launch
 from installer import native_env
 
-def render(engine,folder,python,prompt,output,*,width=320,height=192,frames=17,fps=8,steps=16,seed=42,cancel=None,quality=False,guidance=5.0):
+def render(engine,folder,python,prompt,output,*,width=320,height=192,frames=17,fps=8,steps=16,seed=42,cancel=None,quality=False,guidance=5.0,stabilize=False):
     if not (1<=guidance<=10 and width%16==height%16==0 and 128<=width<=640 and 128<=height<=640 and
             5<=frames<=49 and frames%4==1 and 1<=fps<=30 and 1<=steps<=60):
         raise ValueError("Use multiples of 16 and 4n+1 frames")
@@ -46,13 +46,19 @@ def render(engine,folder,python,prompt,output,*,width=320,height=192,frames=17,f
                 if child.poll() is None: child.kill()
         if child.returncode or len(list(path.glob("frame*.png")))!=frames:
             raise RuntimeError((path/"log").read_text(errors="replace")[-1600:])
-        ffmpeg=subprocess.check_output([python,"-I","-c","import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())"],
-            text=True,creationflags=0x08000000).strip()
-        subprocess.run([ffmpeg,"-v","error","-framerate",str(fps),"-i","frame%03d.png",
-            "-pix_fmt","yuv420p","-c:v","libx264","-crf","17","video.mp4"],cwd=tmp,timeout=120,check=True,creationflags=0x08000000)
+        if stabilize:
+            encode=[python,"-I",Path(__file__).resolve().with_name("temporal.py"),str(fps)]
+        else:
+            ffmpeg=subprocess.check_output([python,"-I","-c","import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())"],
+                text=True,creationflags=0x08000000,timeout=30,env=native_env()).strip()
+            encode=[ffmpeg,"-v","error","-framerate",str(fps),"-i","frame%03d.png",
+                "-pix_fmt","yuv420p","-c:v","libx264","-crf","17","video.mp4"]
+        result=launch(encode,cwd=tmp,timeout=180,cancel=cancel,creationflags=0x08000000,
+                      env=native_env(),capture_output=True,text=True,errors="replace")
+        if result.returncode: raise RuntimeError(result.stderr[-800:] or "Video encoding failed")
         (path/"video.mp4").rename(output)
         return dict(model="Wan2.1 T2V 1.3B Q4_K_M",width=width,height=height,frames=frames,
-            fps=fps,steps=steps,seed=seed,quality=quality,guidance=guidance,seconds=round(time.monotonic()-start,3),rss_MiB=ram,device_MiB=peak)
+            fps=fps,steps=steps,seed=seed,quality=quality,stabilize=stabilize,guidance=guidance,seconds=round(time.monotonic()-start,3),rss_MiB=ram,device_MiB=peak)
 
 if __name__=="__main__":
     print(json.dumps(render(*sys.argv[1:]),indent=2))

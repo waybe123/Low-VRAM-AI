@@ -12,13 +12,15 @@ class Handler(BaseHTTPRequestHandler):
         self.connection.settimeout(10)
         try:
             n=int(self.headers.get("Content-Length","0"))
-            if self.headers.get("Transfer-Encoding") or len(self.headers.get_all("Content-Length",[]))!=1: raise ValueError()
+            if "Transfer-Encoding" in self.headers or len(self.headers.get_all("Content-Length",[]))!=1: raise ValueError()
             if not 0<n<=16384: raise ValueError()
             body=self.rfile.read(n)
             if len(body)!=n: raise ValueError()
         except (ValueError,OSError): return self.send_error(400)
-        if self.path!="/chat" or self.headers.get("Origin"):
+        if self.path!="/chat" or "Origin" in self.headers or "Sec-Fetch-Site" in self.headers:
             return self.send_error(403)
+        if len(self.headers.get_all("Authorization",[]))!=1:
+            return self.send_error(401)
         if not secrets.compare_digest(self.headers.get("Authorization","").encode(),self.server.auth):
             return self.send_error(401)
         try:
@@ -29,6 +31,8 @@ class Handler(BaseHTTPRequestHandler):
         except Exception: return self.send_error(503)
         self.send_response(200)
         self.send_header("Content-Type","application/json")
+        self.send_header("Cache-Control","no-store")
+        self.send_header("Content-Length",str(len(data)))
         self.end_headers()
         self.wfile.write(data)
 

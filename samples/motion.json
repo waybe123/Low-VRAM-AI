@@ -1,0 +1,178 @@
+{
+  "cat-soft": {
+    "frames": 17,
+    "fps": 8.0,
+    "control": {
+      "warp_error": 1.221,
+      "flow_p90": 0.2905,
+      "edge_strength": 38.009,
+      "encode_s": 0.266
+    },
+    "filtered": {
+      "warp_error": 1.1763,
+      "flow_p90": 0.2821,
+      "edge_strength": 37.9024,
+      "encode_s": 2.984
+    }
+  },
+  "falls": {
+    "frames": 16,
+    "fps": 8.0,
+    "control": {
+      "warp_error": 20.6599,
+      "flow_p90": 17.6784,
+      "edge_strength": 67.3844,
+      "encode_s": 0.312
+    },
+    "filtered": {
+      "warp_error": 17.5714,
+      "flow_p90": 17.8339,
+      "edge_strength": 65.9937,
+      "encode_s": 4.531
+    }
+  },
+  "lake4": {
+    "frames": 16,
+    "fps": 8.0,
+    "control": {
+      "warp_error": 19.2731,
+      "flow_p90": 2.6527,
+      "edge_strength": 56.5655,
+      "encode_s": 0.25
+    },
+    "filtered": {
+      "warp_error": 16.0306,
+      "flow_p90": 2.7644,
+      "edge_strength": 55.5481,
+      "encode_s": 4.39
+    }
+  },
+  "animate": {
+    "frames": 16,
+    "fps": 4.0,
+    "control": {
+      "warp_error": 3.4007,
+      "flow_p90": 0.2118,
+      "edge_strength": 85.7416,
+      "encode_s": 0.172
+    },
+    "filtered": {
+      "warp_error": 2.788,
+      "flow_p90": 0.2032,
+      "edge_strength": 84.8709,
+      "encode_s": 4.343
+    }
+  },
+  "sail": {
+    "frames": 16,
+    "fps": 4.0,
+    "control": {
+      "warp_error": 14.4689,
+      "flow_p90": 3.9981,
+      "edge_strength": 57.7544,
+      "encode_s": 0.25
+    },
+    "filtered": {
+      "warp_error": 10.871,
+      "flow_p90": 3.7058,
+      "edge_strength": 54.5084,
+      "encode_s": 4.734
+    }
+  },
+  "wide": {
+    "frames": 16,
+    "fps": 8.0,
+    "control": {
+      "warp_error": 24.948,
+      "flow_p90": 27.9146,
+      "edge_strength": 52.6693,
+      "encode_s": 0.203
+    },
+    "filtered": {
+      "warp_error": 22.6106,
+      "flow_p90": 30.3842,
+      "edge_strength": 52.6455,
+      "encode_s": 2.672
+    }
+  },
+  "boats": {
+    "frames": 16,
+    "fps": 4.0,
+    "control": {
+      "warp_error": 4.3125,
+      "flow_p90": 0.355,
+      "edge_strength": 55.7021,
+      "encode_s": 0.203
+    },
+    "filtered": {
+      "warp_error": 3.2148,
+      "flow_p90": 0.3095,
+      "edge_strength": 54.2055,
+      "encode_s": 4.219
+    }
+  },
+  "cat-hq": {
+    "frames": 17,
+    "fps": 8.0,
+    "control": {
+      "warp_error": 2.1411,
+      "flow_p90": 0.5525,
+      "edge_strength": 47.8131,
+      "encode_s": 0.14
+    },
+    "filtered": {
+      "warp_error": 2.0144,
+      "flow_p90": 0.484,
+      "edge_strength": 47.6829,
+      "encode_s": 2.906
+    }
+  },
+  "lake2": {
+    "frames": 16,
+    "fps": 8.0,
+    "control": {
+      "warp_error": 17.4393,
+      "flow_p90": 1.5998,
+      "edge_strength": 56.1694,
+      "encode_s": 0.219
+    },
+    "filtered": {
+      "warp_error": 13.5352,
+      "flow_p90": 1.56,
+      "edge_strength": 54.5005,
+      "encode_s": 4.297
+    }
+  },
+  "cat": {
+    "frames": 17,
+    "fps": 8.0,
+    "control": {
+      "warp_error": 3.2467,
+      "flow_p90": 0.4437,
+      "edge_strength": 73.4559,
+      "encode_s": 0.14
+    },
+    "filtered": {
+      "warp_error": 2.9541,
+      "flow_p90": 0.4394,
+      "edge_strength": 73.2108,
+      "encode_s": 2.11
+    }
+  },
+  "wan": {
+    "frames": 17,
+    "fps": 8.0,
+    "control": {
+      "warp_error": 3.7852,
+      "flow_p90": 17.1421,
+      "edge_strength": 32.1863,
+      "encode_s": 0.11
+    },
+    "filtered": {
+      "warp_error": 3.4198,
+      "flow_p90": 10.5511,
+      "edge_strength": 32.0115,
+      "encode_s": 0.984
+    }
+  }
+}

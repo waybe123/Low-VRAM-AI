@@ -14,6 +14,6 @@ def query(spec):
 if __name__=="__main__":
     specs=set()
     for path in ("requirements.txt","media-lock.txt"):
-        specs.update(x.strip() for x in Path(__file__).with_name(path).read_text().splitlines() if "==" in x)
+        specs.update(x.split()[0] for x in Path(__file__).with_name(path).read_text().splitlines() if "==" in x)
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         print(json.dumps(dict(pool.map(query,sorted(specs))),indent=2))

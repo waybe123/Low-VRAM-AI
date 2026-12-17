@@ -31,6 +31,11 @@ def main():
             if predicate(log): return
             time.sleep(.08)
         raise TimeoutError(log[-500:])
+    if "offline" in sys.argv:
+        # The isolated guest receives verified inputs through a read-only mapping.
+        import installer,shutil
+        installer.install_runtime(Path("C:/Input/crt.whl"))
+        shutil.copyfile("C:/Input/starter.gguf",app.home/installer.STARTER)
     results={}
     def record(key,result):
         results[key]=result
@@ -67,17 +72,19 @@ def main():
                 press(root,"New chat")
                 if app.session: raise ValueError("Reset failed")
                 record("context","Recall and reset passed")
+                print("Tk desktop",root.winfo_screenwidth(),root.winfo_screenheight(),root.state(),root.winfo_geometry(),flush=True)
                 for task in app.examples:
                     app.navigate(task)
+                    root.update()
                     root.update_idletasks()
                     if bool(app.image_btn.winfo_ismapped())!=(task in ("Image","Remix","Inpaint")):
-                        raise AssertionError("Image controls: "+task)
+                        raise AssertionError(f"Image controls: {task} root={root.winfo_ismapped()} main={app.main.winfo_geometry()} settings={app.image_btn.winfo_geometry()} row={app.advanced.winfo_geometry()}")
                 app.navigate("Chat")
                 record("tasks",len(app.examples))
             else:
                 press(root,"Use CPU")
             for key in sys.argv[1:]:
-                if key=="starter": continue
+                if key in ("starter","offline"): continue
                 if key in ("cuda-job","media-job"):
                     app.log.delete("1.0","end")
                     chat=key=="cuda-job"

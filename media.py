@@ -131,8 +131,15 @@ def run(a):
         result = pipe(prompt=a.prompt, generator=torch.Generator().manual_seed(a.seed),
                       num_inference_steps=a.steps, callback_on_step_end=step, **opts)
         if a.mode in ("Video","Animate"):
-            from diffusers.utils import export_to_video
-            export_to_video(result.frames[0],a.output,fps=a.fps,quality=9)
+            if a.stabilize:
+                import runpy
+                from pathlib import Path
+                print("STAGE motion filter",flush=True)
+                encode=runpy.run_path(str(Path(__file__).with_name("temporal.py")))["encode"]
+                encode(result.frames[0],a.output,a.fps)
+            else:
+                from diffusers.utils import export_to_video
+                export_to_video(result.frames[0],a.output,fps=a.fps,quality=9)
         else:
             output=result.images[0]
             if a.mode=="Inpaint":
@@ -146,7 +153,7 @@ def run(a):
             output.save(a.output)
     mark("finished")
     print(json.dumps(dict(mode=a.mode,policy=a.policy,size=a.size,steps=a.steps,
-                          scheduler=a.scheduler,lora_scale=a.scale if a.lora else None,
+                          stabilize=a.stabilize,scheduler=a.scheduler,lora_scale=a.scale if a.lora else None,
                           width=a.width or a.size,height=a.height or a.size,seed=a.seed,
                           frames=a.frames if a.mode in ("Video","Animate") else 1,
                           phase_elapsed_s_peak_allocated_MiB=stages)))
@@ -166,6 +173,7 @@ if __name__ == "__main__":
     p.add_argument("--steps",type=int,default=12)
     p.add_argument("--seed",type=int,default=42)
     p.add_argument("--frames",type=int,choices=(8,16),default=16)
+    p.add_argument("--stabilize",action="store_true")
     p.add_argument("--fps",type=int,choices=range(1,31),default=4)
     p.add_argument("--height",type=int,choices=range(256,769,64))
     p.add_argument("--width",type=int,choices=range(256,769,64))

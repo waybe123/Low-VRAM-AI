@@ -1,5 +1,5 @@
 """Opt-in per-user installers. Only verified archives are extracted."""
-import hashlib, os, shutil, subprocess, tempfile, urllib.request, zipfile
+import hashlib, os, re, stat, shutil, subprocess, tempfile, urllib.request, zipfile
 from pathlib import Path
 
 ROOT = Path(os.getenv("LOCALAPPDATA",Path.home()))/"LowVRAMAI"
@@ -29,9 +29,17 @@ def fetch(spec,folder,report,local=None,cancel=None):
         if hashlib.file_digest(f,"sha256").hexdigest()!=digest:
             raise ValueError("Archive checksum mismatch")
     with zipfile.ZipFile(archive) as z:
-        for name in z.namelist():
-            if Path(name).name!=name or ":" in name:
+        seen=set()
+        for item in z.infolist():
+            name=item.filename
+            if (not name or Path(name).name!=name or any(x in name for x in (":","/","\\"))
+                    or name in (".","..") or name.endswith((".", " ")) or name.casefold() in seen
+                    or stat.S_ISLNK(item.external_attr>>16) or name.lower()=="package.zip"
+                    or re.match(r"^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)",name,re.I)):
                 raise ValueError("Unexpected archive layout")
+            seen.add(name.casefold())
+        if sum(x.file_size for x in z.infolist())>3*2**30:
+            raise ValueError("Unpacked dependency exceeds the installation budget")
         z.extractall(folder)
     if not local: archive.unlink()
 
@@ -76,11 +84,13 @@ def install(kind,report=print,archives=None,cancel=None):
                 packages=[x for x in lock.read_text().splitlines() if x and ("+cu126" in x)==gpu]
                 index="https://download.pytorch.org/whl/cu126" if gpu else "https://pypi.org/simple"
                 report("Installing "+("PyTorch CUDA" if gpu else "media libraries"))
-                execute(uv,"pip","install","--only-binary",":all:","--no-deps","--python",py,
-                        "--index-url",index,*packages,env=env,cancel=cancel)
+                manifest=stage/"requirements.txt"
+                manifest.write_text("\n".join(packages)+"\n",encoding="ascii")
+                execute(uv,"pip","install","--require-hashes","--only-binary",":all:","--no-deps",
+                        "--python",py,"--index-url",index,"-r",manifest,env=env,cancel=cancel)
             report("Checking dependencies and initializing CUDA. First launch can take several minutes.")
             execute(uv,"pip","check","--python",py,env=env)
-            execute(py,"-I","-c","import torch, open_clip, diffusers, peft; torch.zeros(1,device='cuda')",env=env)
+            execute(py,"-I","-c","import torch, open_clip, diffusers, peft, cv2; torch.zeros(1,device='cuda')",env=env)
             (MEDIA/"ready").touch()
         else: raise ValueError("Unknown setup option")
     report(kind+" ready")

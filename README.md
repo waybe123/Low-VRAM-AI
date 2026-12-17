@@ -30,6 +30,8 @@ In **Inpaint**, describe the replacement, queue the job and paint the area to ch
 
 [Four-step waterfall](samples/falls.mp4) · [Wan Soft](samples/cat-soft.mp4) · [Wan Detail](samples/cat-hq.mp4)
 
+**Flicker → Reduce** applies motion-compensated smoothing during export. On 11 saved clips the median relative reduction in motion-aligned brightness error was 14.95%. Some fine detail and motion can be lost. Filtering is optional. [Method, limitations and examples](MOTION.md).
+
 ## What ran on the test laptop?
 
 | Task | Tested model | Evidence and limits |

@@ -1,6 +1,6 @@
 # Validation on 2026-12-17
 
-Windows Python 3.12, python -m unittest -v. 39 tests, 39 passed, zero failures, errors or skips. The API regression was repeated 30 times separately after correcting connection resets. These repetitions are excluded from the count.
+Windows Python 3.12, python -m unittest -v. 46 tests, 46 passed, zero failures, errors or skips. The API regression was repeated 30 times separately after correcting connection resets. These repetitions are excluded from the count.
 
 | Integration check | Observed outcome |
 |---|---|
@@ -10,7 +10,7 @@ Windows Python 3.12, python -m unittest -v. 39 tests, 39 passed, zero failures, 
 | Media | [Vision, transcription and image workflows](integration.log). Longer speech sample contained errors |
 | check_oom.py | [Real allocator failure](retested.json), child exit 42, one retry, identical image to uncapped baseline |
 | Windows Sandbox | Earlier build ran CPU verification after private runtime repair in an offline guest. Interactive session failed with 0x80070520 |
-| Version audit | [62 pinned versions](dependency-audit.json) returned empty advisory lists. See [scope](SECURITY.md) |
+| Version audit | [63 pinned versions](dependency-audit.json) returned empty advisory lists. See [scope](SECURITY.md) |
 
 Integration checks require additional files, hardware or network access and are outside the unit suite. The [remaining gates](ACCEPTANCE.md) include an interactive clean install and a full network setup from the final executable.
 
@@ -25,3 +25,11 @@ In a new user directory with a system-only PATH, the installer module downloaded
 ## Editing and encoding
 
 check_creative.py invokes the desktop with a temporary settings path, paints a mask with Tk mouse events, verifies exact protected pixels and runs LCM. check_encoding.py compares decoded RGB against the same generated frames. See [the results](CREATIVE.md). After installing PEFT 0.22.0, the [real OOM test](samples/creative-oom.json) again recovered in one retry. Both attempts took 34.594 s combined. The final hash matched uncapped inference.
+
+## Windows isolation and hardening
+
+A fresh offline Windows Sandbox (10.0.26100.10075, 1024 × 768) ran the extracted production EXE twice with a staged starter and private CRT wheel. The system-only PATH had no Python. The first separate frozen UI test passed chat and recall but failed image control visibility. After adding a scrollable workspace and processing pending Tk events the second guest passed all 11 task checks, starter, reset and cached Qwen selection. Both ran as System in a non-interactive session. This does not cover a normal account, SmartScreen prompts or live downloads in the guest. A later change to the optional filter skips identical neighbors. The guest did not run that video path.
+
+A new local user directory installed media dependencies with required hashes, a shared uv cache and the existing driver. A separate deliberately incorrect psutil digest was rejected. Archive tests cover links, reserved names and case collisions. Loopback tests reject duplicate authentication, ambiguous length and browser requests. Native security review remains incomplete.
+
+Run check_motion.py with the media interpreter for five additional checks. An initial identical-input test found a one-level RGB difference. Exact neighbor matches now bypass optical flow. All five passed after the change. [Methodology](MOTION.md).

@@ -1,0 +1,9 @@
+{
+  "starter": "Two plus two is four. [end of text]",
+  "context": "Recall and reset passed",
+  "tasks": 11,
+  "qwen": {
+    "task": "Chat",
+    "bytes": 491400032
+  }
+}

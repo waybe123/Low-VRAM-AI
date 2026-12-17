@@ -207,3 +207,29 @@ def preview(root,path,python,button):
         show()
     threading.Thread(target=load,daemon=True).start()
     display()
+
+def workspace(root):
+    """Keep navigation and job controls reachable on small or scaled desktops."""
+    outer=tk.Frame(root,bg=BG)
+    outer.pack(fill="both",expand=True)
+    viewport=tk.Canvas(outer,bg=BG,highlightthickness=0)
+    body=tk.Frame(viewport,bg=BG)
+    item=viewport.create_window(0,0,anchor="nw",window=body)
+    xbar=tk.Scrollbar(outer,orient="horizontal",command=viewport.xview)
+    ybar=tk.Scrollbar(outer,command=viewport.yview)
+    viewport.configure(xscrollcommand=xbar.set,yscrollcommand=ybar.set)
+    outer.rowconfigure(0,weight=1)
+    outer.columnconfigure(0,weight=1)
+    viewport.grid(row=0,column=0,sticky="nsew")
+    factor=max(1.,float(root.tk.call("tk","scaling"))/1.34)
+    min_width,min_height=int(1040*factor),int(595*factor)
+    def layout(e):
+        w,h=max(e.width,min_width),max(e.height,min_height)
+        viewport.itemconfigure(item,width=w,height=h)
+        viewport.configure(scrollregion=(0,0,w,h))
+        if w>e.width: xbar.grid(row=1,column=0,sticky="ew")
+        else: xbar.grid_remove()
+        if h>e.height: ybar.grid(row=0,column=1,sticky="ns")
+        else: ybar.grid_remove()
+    viewport.bind("<Configure>",layout)
+    return body

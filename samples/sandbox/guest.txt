@@ -1,0 +1,4 @@
+Microsoft Windows [Version 10.0.26100.10075]
+INFO: Could not find files for the given pattern(s).
+Extracted
+finished

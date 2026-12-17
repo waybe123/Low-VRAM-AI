@@ -33,8 +33,8 @@ jobs=ThreadPoolExecutor(1)
 events=queue.Queue()
 root=tk.Tk()
 root.title("Low VRAM AI   /   Local workspace")
-root.geometry(f"1160x{min(800,root.winfo_screenheight()-80)}")
-root.minsize(1030,680)
+root.geometry(f"{max(780,min(1160,root.winfo_screenwidth()-40))}x{max(520,min(800,root.winfo_screenheight()-80))}")
+root.minsize(780,520)
 bg=studio.BG
 mint="#68e6c3"
 root.configure(bg=bg)
@@ -58,8 +58,9 @@ status,activity=studio.header(root)
 def navigate(key):
     mode.set(key)
     refresh()
-highlight=studio.navigation(root,navigate)
-main=tk.Frame(root,bg=bg)
+body=studio.workspace(root)
+highlight=studio.navigation(body,navigate)
+main=tk.Frame(body,bg=bg)
 main.pack(side="left",fill="both",expand=True)
 heading=label("Chat",size=17)
 scheduler=tk.StringVar(value="default")
@@ -131,7 +132,7 @@ def refresh(*_):
     path.set(models.get(kind,""))
     if "controls" in globals():
         allowed={"Size":("Video","Image","Inpaint","Remix","Wan","Animate"),"Seed":("Image","Inpaint","Remix","Video","Animate","Wan"),
-                 "Frames":("Video","Animate"),"FPS":("Video","Animate","Wan"),"Cache":("Chat",),"Profile":("Wan",)}
+                 "Frames":("Video","Animate"),"FPS":("Video","Animate","Wan"),"Cache":("Chat",),"Profile":("Wan",),"Flicker":("Wan","Video","Animate")}
         for key,item in controls.items():
             control_groups[key].pack_forget()
             if kind in allowed[key]: control_groups[key].pack(side="left")
@@ -237,7 +238,7 @@ def run(kind,model,text,source,reference,device,advanced):
                 profile=advanced["Profile"]
                 metrics=wan.render(WAN/"sd-cli.exe",model,python,text,output,width=w,height=h,
                     seed=int(advanced["Seed"]),fps=int(advanced["FPS"]),steps=24 if profile=="Tiled" else 30,cancel=cancel,
-                    quality=profile!="Tiled",guidance=3.5 if profile=="Soft" else 5.)
+                    quality=profile!="Tiled",stabilize=advanced["Flicker"]=="Reduce",guidance=3.5 if profile=="Soft" else 5.)
                 events.put(f"{metrics['seconds']} s • {metrics['device_MiB']} MiB device usage")
                 events.put(("file",output))
                 return
@@ -256,6 +257,7 @@ def run(kind,model,text,source,reference,device,advanced):
                 cmd.extend(["--width",w,"--height",h])
             if kind in ("Video","Animate"):
                 cmd.extend(["--fps",advanced["FPS"],"--frames",advanced["Frames"]])
+                if advanced["Flicker"]=="Reduce": cmd.append("--stabilize")
             if source: cmd.extend(["--input",source])
             if reference: cmd.extend(["--reference",reference])
             w,h=map(int,advanced["Size"].split("x"))
@@ -330,6 +332,8 @@ def enqueue(optimize=False):
             return
         if lora_path.get() and not (MEDIA/"Lib/site-packages/peft/__init__.py").is_file():
             backend="Media"
+    if kind in ("Video","Animate","Wan") and controls["Flicker"].get()=="Reduce" and not (MEDIA/"Lib/site-packages/cv2").is_dir():
+        backend="Media"
     wan_needed=kind=="Wan" and not (WAN/"sd-cli.exe").is_file()
     if backend and not approve_backend(backend): return
     if wan_needed and not messagebox.askyesno("Wan engine","Download 33 MB of stable-diffusion.cpp Vulkan binaries from GitHub for this account?"): return
@@ -433,7 +437,7 @@ advanced.pack(fill="x",padx=28,pady=6)
 controls={}
 control_groups={}
 for key,values in {"Size":["Auto","384x384","512x512","512x320","320x512"],"Seed":["42","7","123","2026"],
-                   "Frames":["16","8"],"FPS":["4","8","12"],"Cache":["f16","q8_0"],"Profile":["Tiled","Soft","Detail"]}.items():
+                   "Frames":["16","8"],"FPS":["4","8","12"],"Cache":["f16","q8_0"],"Profile":["Tiled","Soft","Detail"],"Flicker":["Off","Reduce"]}.items():
     group=control_groups[key]=tk.Frame(advanced,bg=bg)
     tk.Label(group,text=key,bg=bg,fg="#a9bcd1").pack(side="left",padx=4)
     item=ttk.Combobox(group,state="readonly",values=values,width=max(len(x) for x in values)+1)
