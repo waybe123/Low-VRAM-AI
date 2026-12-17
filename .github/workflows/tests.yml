@@ -34,3 +34,4 @@ jobs:
             $data = Get-Content "$cwd\verification.json" -Raw | ConvertFrom-Json
             if ($p.ExitCode -or $data.backend -ne 'cpu' -or $data.text -notmatch 'four|4') { throw 'Unexpected response' }
             $data | ConvertTo-Json
+          }
