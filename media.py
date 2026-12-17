@@ -58,9 +58,16 @@ def run(a):
         ids=model.generate(**data,max_new_tokens=80,do_sample=False)
         print(processor.batch_decode(ids[:,data.input_ids.shape[1]:],skip_special_tokens=True)[0])
     elif a.mode == "Rank":
+        from pathlib import Path
+        from safetensors.torch import load_file
+        weights=Path(a.model)
+        if weights.suffix.lower()!=".safetensors" or not weights.is_file():
+            raise ValueError("Choose local OpenCLIP ViT-B-32 .safetensors weights")
         import open_clip
         model, _, preprocess = open_clip.create_model_and_transforms(
-            "ViT-B-32", pretrained=a.model, device="cuda")
+            "ViT-B-32", pretrained=None, device="cuda")
+        model.load_state_dict(load_file(str(weights)),strict=True)
+        print("STAGE verified OpenCLIP tensor keys",flush=True)
         labels = a.prompt.split(",")
         with torch.inference_mode():
             x = model.eval().encode_image(preprocess(Image.open(a.input)).unsqueeze(0).cuda(),normalize=True)

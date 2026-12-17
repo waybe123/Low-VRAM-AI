@@ -27,8 +27,8 @@ def safe(base,relative):
     path=Path(relative)
     if not path.parts or path.anchor or ".." in path.parts or ":" in relative: raise ValueError("Unsafe filename")
     target=base
-    for name in path.parts:
-        target=target/name
+    for name in ("",*path.parts):
+        if name: target=target/name
         try: info=target.lstat()
         except FileNotFoundError: continue
         if stat.S_ISLNK(info.st_mode) or getattr(info,"st_file_attributes",0)&1024:

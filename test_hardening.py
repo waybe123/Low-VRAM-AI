@@ -93,3 +93,14 @@ class SecurityTests(unittest.TestCase):
         with patch.dict(installer.os.environ,{"GGML_BACKEND_PATH":"external"}):
             self.assertNotIn("GGML_BACKEND_PATH",installer.native_env())
             self.assertIn("GGML_BACKEND_PATH",installer.os.environ)
+
+    def test_linked_model_root(self):
+        import library,stat
+        from types import SimpleNamespace
+        linked=SimpleNamespace(st_mode=stat.S_IFDIR,st_file_attributes=1024)
+        def check(path):
+            if path==Path("root"): return linked
+            raise FileNotFoundError()
+        with patch.object(Path,"lstat",check):
+            with self.assertRaisesRegex(ValueError,"link"):
+                library.safe(Path("root"),"model.gguf")
