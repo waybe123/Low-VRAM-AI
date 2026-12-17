@@ -189,8 +189,8 @@ def qwen_dialogue(history,prompt,context):
 
 def _generate(path,prompt,batch,backend,cancel=None,layer_limit=None,kv="f16",context=None,stream_text=None,history=()):
     import re,sys
-    if __package__: from .installer import CUDA,native_env
-    else: from installer import CUDA,native_env
+    if __package__: from .installer import CUDA,native_env,verify_native
+    else: from installer import CUDA,native_env,verify_native
     if backend not in ("auto","cpu","cuda"): raise ValueError("Invalid backend")
     config=plan(path,backend,layer_limit)
     exe=Path(sys.executable if getattr(sys,"frozen",False) else __file__).parent/"llama"/"llama-completion.exe"
@@ -229,11 +229,13 @@ def _generate(path,prompt,batch,backend,cancel=None,layer_limit=None,kv="f16",co
         with tempfile.TemporaryDirectory() as tmp:
             prompt_file=Path(tmp)/"prompt.txt"
             prompt_file.write_text(prompt,encoding="utf8")
-            proc=launch([str(gpu if count else exe),"-m",str(Path(path).resolve()),
+            binary=(gpu if count else exe).absolute()
+            verify_native(binary.parent,device)
+            proc=launch([str(binary),"-m",str(Path(path).resolve()),
                 "-c",str(config["context"]),"-b",str(selected),"-ub",str(min(selected,256)),
                 "-ctk",kv,"-ctv",kv,"-t","6","-ngl",str(count),
                 "-n","128","--temp","0","-s","42","--verbosity","4",*mode,
-                "--no-display-prompt","-f",str(prompt_file)],stdin=subprocess.DEVNULL,env=native_env(),
+                "--no-display-prompt","-f",str(prompt_file)],stdin=subprocess.DEVNULL,env=native_env(),cwd=tmp,
                 capture_output=True,encoding="utf8",errors="replace",timeout=300,
                 creationflags=0x08000000,cancel=cancel,stream_text=stream_text)
         actual=re.search(r"offloaded (\d+)/\d+ layers to GPU",proc.stderr)

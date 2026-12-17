@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "low-vram-ai"
-version = "0.3.0rc4"
+version = "0.3.0rc5"
 requires-python = ">=3.11"
 dependencies = ["psutil>=7.0"]
 description = "Windows local inference and memory planning SDK"
@@ -25,3 +25,4 @@ bypass-selection = true
 "catalog.json" = "low_vram_ai/catalog.json"
 "library.py" = "low_vram_ai/library.py"
 "temporal.py" = "low_vram_ai/temporal.py"
+"native_pins.py" = "low_vram_ai/native_pins.py"

@@ -20,7 +20,7 @@ Review date 2026-12-17. The code on main is an engineering build. Keep v1.0.0 cl
 | Image generation | Implemented and verified | Text and image inputs, portrait test, same-seed allocation study. Limited model coverage |
 | Inpainting and LoRA | Implemented and verified | SD 1.5 brush mask and LCM slider values 0.65 and 1.0. Other adapter families unverified. See CREATIVE.md |
 | Video generation | Partially implemented | AnimateDiff Lightning and Wan 2.1 decoded to playable MP4. Artifacts and limited motion. Optional CPU motion filtering measured on 11 saved videos. Experimental image conditioning uses video-to-video |
-| Reference identity | Missing | No dedicated identity-preserving model |
+| Reference identity | Partially implemented | Still Keep tested on a cat with two adapters. Smaller motion and visible artifacts. No dedicated identity-preserving model |
 | Vision | Implemented but insufficiently tested | SmolVLM visual question and caption. Structured extraction unverified |
 | Speech | Partially implemented | Windows synthesis, English ASR, chunk timestamps and WAV playback via Windows. Long-form recognition errors. Multilingual recognition unverified |
 | Scheduling | Implemented and verified | Serial desktop executor, cross-process byte lock, isolated workers |
@@ -29,7 +29,7 @@ Review date 2026-12-17. The code on main is an engineering build. Keep v1.0.0 cl
 | Benchmark lab | Partially implemented | Repeated image and chat workloads, CSV/JSON, single-run video. Other modalities need repeated measurements |
 | GUI | Partially implemented | Tk workflow, session log, settings, hardware, library, launch capture. Animated status, task navigation and short loop playback verified. High-DPI and smaller displays require broader testing |
 | SDK, CLI, API | Implemented but insufficiently tested | Local inference and API checks. SDK is a functional API, not a complete plugin framework |
-| Security | Partially implemented | Archive checks, hash-required media wheels, pinned catalog, localhost bearer checks, PyPI version audit. Native and transitive review incomplete |
+| Security | Partially implemented | Archive checks, hash-required media wheels, pinned catalog, localhost bearer checks, PyPI version audit. Pinned CPU, CUDA, Vulkan and CRT file checks. Complete native and transitive advisory review pending |
 | Other hardware | Blocked by hardware or external limitations | No additional physical GPUs available. No community results claimed |
 | Distribution | Partially implemented | Unsigned Windows build. Independent network install and full release validation pending |
 | Publication | Blocked by hardware or external limitations | Existing previews preserved. Stable gate remains closed |

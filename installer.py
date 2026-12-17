@@ -54,6 +54,7 @@ def execute(*cmd,env=None,cancel=None):
 def install(kind,report=print,archives=None,cancel=None):
     ROOT.mkdir(parents=True,exist_ok=True)
     if kind=="CUDA" and (CUDA/"llama-completion.exe").is_file():
+        verify_native(CUDA,"cuda")
         report("CUDA already installed")
         return
     if shutil.disk_usage(ROOT).free < (3 if kind=="CUDA" else 14)*2**30:
@@ -66,6 +67,7 @@ def install(kind,report=print,archives=None,cancel=None):
             for i,pack in enumerate(PACKS):
                 report("Checking CUDA package "+str(i+1))
                 fetch(pack,target,report,archives[i] if archives else None,cancel)
+            verify_native(target,"cuda")
             devices=execute(target/"llama-completion.exe","--list-devices",env=native_env())
             if "CUDA0" not in devices: raise RuntimeError("No supported CUDA device found")
             target.rename(CUDA)
@@ -114,9 +116,37 @@ CRT_URL="https://files.pythonhosted.org/packages/98/33/be9ef68901200813fc174a067
 CRT_SHA="89f70d1a37bb64164cdb09d02dd82d6b1400e1310be2995b4ed5a9f23efe2222"
 DLLS=("msvcp140.dll","vcruntime140.dll","vcruntime140_1.dll")
 
+def verify_native(folder,kind):
+    """Check the selected entry point and the full DLL set before loading."""
+    if __package__: from .native_pins import PINS
+    else: from native_pins import PINS
+    expected=PINS[kind]
+    folder=Path(folder)
+    def regular(path):
+        return not (getattr(path.lstat(),"st_file_attributes",0)&stat.FILE_ATTRIBUTE_REPARSE_POINT
+                    or path.is_symlink())
+    if not regular(folder): raise ValueError("Unexpected native directory link")
+    actual={p.name.lower() for p in folder.iterdir() if p.suffix.lower()==".dll"}
+    if kind=="cpu":
+        # Portable builds omit implementation DLLs for unused upstream tools.
+        expected={n:h for n,h in expected.items() if not n.endswith("-impl.dll")
+                  or n=="llama-completion-impl.dll" or n in actual}
+    if actual!={name for name in expected if name.endswith(".dll")}:
+        raise ValueError(f"Unexpected {kind} DLL set. Restore the verified package.")
+    for name,digest in expected.items():
+        path=folder/name
+        if not regular(path) or not path.is_file(): raise ValueError("Invalid native file")
+        with path.open("rb") as f:
+            if hashlib.file_digest(f,"sha256").hexdigest()!=digest:
+                raise ValueError(f"Integrity check failed for {name}. Restore the verified package.")
+
 def native_env():
-    if not CRT.is_dir(): return os.environ.copy()
-    return dict(os.environ,PATH=str(CRT)+os.pathsep+os.environ.get("PATH",""))
+    env=os.environ.copy()
+    env.pop("GGML_BACKEND_PATH",None)
+    if CRT.is_dir():
+        verify_native(CRT,"crt")
+        env["PATH"]=str(CRT)+os.pathsep+env.get("PATH","")
+    return env
 
 def needs_runtime():
     system=Path(os.environ["SystemRoot"])/"System32"
@@ -144,11 +174,14 @@ VULKAN=("https://github.com/leejet/stable-diffusion.cpp/releases/download/master
         "e0f46b175265d4bff5ae3696c7d333db9b9d438ef7ae50f41f0e3b3f65393e0f")
 
 def install_wan(report=print,cancel=None,archive=None):
-    if (WAN/"sd-cli.exe").exists(): return
+    if (WAN/"sd-cli.exe").exists():
+        verify_native(WAN,"wan")
+        return
     ROOT.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=ROOT) as folder:
         dest=Path(folder)/"engine"
         dest.mkdir()
         fetch(VULKAN,dest,report,archive,cancel)
+        verify_native(dest,"wan")
         execute(dest/"sd-cli.exe","--list-devices",env=native_env())
         dest.rename(WAN)

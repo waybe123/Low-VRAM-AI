@@ -13,6 +13,17 @@ class Handler(BaseHTTPRequestHandler):
         super().setup()
         self.connection.settimeout(10)
     def log_message(self,*args): pass
+    def send_error(self,*args,**kwargs):
+        # A close with unread request bytes can reset the connection on Windows.
+        # Return the rejection first, then discard at most one bounded block.
+        super().send_error(*args,**kwargs)
+        self.close_connection=True
+        try:
+            self.connection.settimeout(.1)
+            self.rfile.read1(16384)
+        except OSError:
+            pass
+
     def do_POST(self):
         self.connection.settimeout(10)
         if self.path!="/chat" or "Origin" in self.headers or "Sec-Fetch-Site" in self.headers:

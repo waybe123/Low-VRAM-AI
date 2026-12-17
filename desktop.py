@@ -17,6 +17,7 @@ if len(sys.argv) in (3,4) and sys.argv[1]=="--verify":
     except Exception:
         import traceback
         Path("verification.log").write_text(traceback.format_exc())
+        sys.exit(1)
     sys.exit()
 home=Path.home()/"Low VRAM AI"
 home.mkdir(exist_ok=True)

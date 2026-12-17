@@ -2,13 +2,15 @@
 from pathlib import Path
 import sys,os,subprocess,tempfile,time,json,psutil
 from runtime import hardware,reservation,launch
-from installer import native_env
+from installer import native_env,verify_native
 
 def render(engine,folder,python,prompt,output,*,width=320,height=192,frames=17,fps=8,steps=16,seed=42,cancel=None,quality=False,guidance=5.0,stabilize=False):
     if not (1<=guidance<=10 and width%16==height%16==0 and 128<=width<=640 and 128<=height<=640 and
             5<=frames<=49 and frames%4==1 and 1<=fps<=30 and 1<=steps<=60):
         raise ValueError("Use multiples of 16 and 4n+1 frames")
-    engine=Path(engine).resolve()
+    engine=Path(engine).absolute()
+    if engine.name.lower()!="sd-cli.exe": raise ValueError("Expected sd-cli.exe")
+    verify_native(engine.parent,"wan")
     python=Path(python).resolve()
     folder=Path(folder).resolve()
     output=Path(output).resolve()

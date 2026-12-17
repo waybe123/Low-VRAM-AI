@@ -21,7 +21,8 @@ class SetupTests(unittest.TestCase):
         cfg=dict(weights=2048,kv=256,layers=31)
         self.assertEqual([layers_for(cfg,v) for v in (1000,2432,6000)],[0,16,32])
 
-    def test_retry(self):
+    @patch("installer.verify_native")
+    def test_retry(self,verify):
         cfg=dict(weights=2048,kv=256,layers=31,context=512)
         with tempfile.TemporaryDirectory() as tmp:
             gpu=Path(tmp)
@@ -34,6 +35,7 @@ class SetupTests(unittest.TestCase):
                 self.assertEqual(result["backend"],"cpu")
                 self.assertTrue(result["recovery"])
                 self.assertEqual(run.call_count,2)
+                self.assertEqual([c.args[1] for c in verify.call_args_list],["cuda","cpu"])
 
     def test_frontier(self):
         def row(t,g):

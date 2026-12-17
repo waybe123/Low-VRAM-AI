@@ -39,3 +39,10 @@ jobs:
             if ($p.ExitCode -or $data.backend -ne 'cpu' -or $data.text -notmatch 'four|4') { throw 'Unexpected response' }
             $data | ConvertTo-Json
           }
+          # Only change the disposable extraction, never the distribution.
+          $cwd = (New-Item -Type Directory "$dir/rejected").FullName
+          $dll = "$dir/Low-VRAM-AI/llama/ggml-base.dll"
+          [System.IO.File]::AppendAllText($dll, 'integrity test')
+          $p = Start-Process -FilePath "$dir/Low-VRAM-AI/Low-VRAM-AI.exe" -WorkingDirectory $cwd -ArgumentList '--verify',('"'+$model+'"') -Wait -PassThru
+          if ($p.ExitCode -ne 1 -or (Test-Path "$cwd/verification.json")) { throw 'Invalid package accepted' }
+          if ((Get-Content "$cwd/verification.log" -Raw -ErrorAction Stop) -notmatch 'Integrity check failed for ggml-base.dll') { throw 'Wrong rejection reason' }

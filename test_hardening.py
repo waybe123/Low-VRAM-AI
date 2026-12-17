@@ -72,3 +72,24 @@ class SecurityTests(unittest.TestCase):
     def test_length_format(self):
         for length in ("+17","1_7"):
             self.assertEqual(self.request([],length=length),400)
+
+    def test_native_integrity(self):
+        from native_pins import PINS
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            pins={"core.dll":hashlib.sha256(b"verified").hexdigest()}
+            with patch.dict(PINS,{"trial":pins}):
+                with self.assertRaises(ValueError): installer.verify_native(folder,"trial")
+                dll=folder/"core.dll"
+                dll.write_bytes(b"verified")
+                installer.verify_native(folder,"trial")
+                dll.write_bytes(b"modified")
+                with self.assertRaises(ValueError): installer.verify_native(folder,"trial")
+                dll.write_bytes(b"verified")
+                (folder/"extra.DLL").touch()
+                with self.assertRaises(ValueError): installer.verify_native(folder,"trial")
+
+    def test_backend_environment(self):
+        with patch.dict(installer.os.environ,{"GGML_BACKEND_PATH":"external"}):
+            self.assertNotIn("GGML_BACKEND_PATH",installer.native_env())
+            self.assertIn("GGML_BACKEND_PATH",installer.os.environ)
