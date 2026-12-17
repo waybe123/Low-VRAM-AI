@@ -4,9 +4,9 @@
 
 On a 6 GiB RTX 3060 Laptop GPU, sequential CPU offload reduced peak SD 1.5 tensor allocations from **2,990 to 935 MiB**. The same seeded PNG took 20.28 seconds instead of 12.94. [See all twelve runs](images.json).
 
-[Download the last published Windows preview](https://github.com/waybe123/Low-VRAM-AI/releases/download/v0.2.0-preview/Low-VRAM-AI-Windows-x64-Portable.zip) · [Release history](https://github.com/waybe123/Low-VRAM-AI/releases) · [Acceptance checklist](ACCEPTANCE.md)
+[Download Windows x64 • 0.3.0 RC 8](https://github.com/waybe123/Low-VRAM-AI/releases/download/v0.3.0-rc.8/Low-VRAM-AI-Windows-x64-Portable.zip) · [Release history](https://github.com/waybe123/Low-VRAM-AI/releases) · [Acceptance checklist](ACCEPTANCE.md)
 
-> The link points to 0.2.0, an unsigned earlier preview. The current source adds a model library, a runtime repair, Wan experiments and dependency updates. These changes have not been promoted to stable. For older builds, review [troubleshooting](TROUBLESHOOTING.md) before using media features.
+> This is an unsigned pre-release. [Release notes and SHA256 checksums](https://github.com/waybe123/Low-VRAM-AI/releases/tag/v0.3.0-rc.8) cover the Windows ZIP, source archive and SDK. For older builds, review [troubleshooting](TROUBLESHOOTING.md) before using media features.
 
 ## Start on Windows
 
