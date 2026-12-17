@@ -1,0 +1,249 @@
+{
+  "lcm": {
+    "mode": "Image",
+    "policy": "offload",
+    "size": 384,
+    "steps": 4,
+    "scheduler": "lcm",
+    "lora_scale": 1.0,
+    "width": 384,
+    "height": 384,
+    "seed": 42,
+    "frames": 1,
+    "phase_elapsed_s_peak_allocated_MiB": {
+      "init": [
+        0.179,
+        0
+      ],
+      "loaded": [
+        17.489,
+        581
+      ],
+      "denoised": [
+        21.557,
+        2448
+      ],
+      "finished": [
+        23.594,
+        2380
+      ]
+    }
+  },
+  "lcm65": {
+    "mode": "Image",
+    "policy": "offload",
+    "size": 384,
+    "steps": 4,
+    "scheduler": "lcm",
+    "lora_scale": 0.65,
+    "width": 384,
+    "height": 384,
+    "seed": 42,
+    "frames": 1,
+    "phase_elapsed_s_peak_allocated_MiB": {
+      "init": [
+        0.092,
+        0
+      ],
+      "loaded": [
+        12.664,
+        581
+      ],
+      "denoised": [
+        15.198,
+        2448
+      ],
+      "finished": [
+        16.636,
+        2380
+      ]
+    }
+  },
+  "repeat": {
+    "mode": "Image",
+    "policy": "offload",
+    "size": 384,
+    "steps": 4,
+    "scheduler": "lcm",
+    "lora_scale": 1.0,
+    "width": 384,
+    "height": 384,
+    "seed": 42,
+    "frames": 1,
+    "phase_elapsed_s_peak_allocated_MiB": {
+      "init": [
+        0.077,
+        0
+      ],
+      "loaded": [
+        8.985,
+        581
+      ],
+      "denoised": [
+        11.011,
+        2448
+      ],
+      "finished": [
+        12.35,
+        2380
+      ]
+    }
+  },
+  "base": {
+    "mode": "Image",
+    "policy": "offload",
+    "size": 384,
+    "steps": 4,
+    "scheduler": "default",
+    "lora_scale": null,
+    "width": 384,
+    "height": 384,
+    "seed": 42,
+    "frames": 1,
+    "phase_elapsed_s_peak_allocated_MiB": {
+      "init": [
+        0.085,
+        0
+      ],
+      "loaded": [
+        8.386,
+        581
+      ],
+      "denoised": [
+        10.493,
+        2332
+      ],
+      "finished": [
+        11.672,
+        2243
+      ]
+    }
+  },
+  "lake2": {
+    "mode": "Video",
+    "policy": "offload",
+    "size": 512,
+    "steps": 2,
+    "width": 512,
+    "height": 512,
+    "seed": 123,
+    "frames": 16,
+    "phase_elapsed_s_peak_allocated_MiB": {
+      "init": [
+        0.159,
+        0
+      ],
+      "loaded": [
+        37.618,
+        0
+      ],
+      "denoised": [
+        43.797,
+        3584
+      ],
+      "finished": [
+        54.541,
+        2544
+      ]
+    }
+  },
+  "lake4": {
+    "mode": "Video",
+    "policy": "offload",
+    "size": 512,
+    "steps": 4,
+    "scheduler": "default",
+    "lora_scale": null,
+    "width": 512,
+    "height": 512,
+    "seed": 123,
+    "frames": 16,
+    "phase_elapsed_s_peak_allocated_MiB": {
+      "init": [
+        0.09,
+        0
+      ],
+      "loaded": [
+        21.393,
+        0
+      ],
+      "denoised": [
+        28.825,
+        3584
+      ],
+      "finished": [
+        33.076,
+        2544
+      ]
+    }
+  },
+  "cat-soft": {
+    "model": "Wan2.1 T2V 1.3B Q4_K_M",
+    "width": 480,
+    "height": 272,
+    "frames": 17,
+    "fps": 8,
+    "steps": 30,
+    "seed": 123,
+    "quality": true,
+    "guidance": 3.5,
+    "seconds": 105.406,
+    "rss_MiB": 3093,
+    "device_MiB": 3859
+  },
+  "cat-hq": {
+    "model": "Wan2.1 T2V 1.3B Q4_K_M",
+    "width": 480,
+    "height": 272,
+    "frames": 17,
+    "fps": 8,
+    "steps": 30,
+    "seed": 123,
+    "quality": true,
+    "seconds": 117.437,
+    "rss_MiB": 3544,
+    "device_MiB": 3859
+  },
+  "falls": {
+    "mode": "Video",
+    "policy": "offload",
+    "size": 512,
+    "steps": 4,
+    "scheduler": "default",
+    "lora_scale": null,
+    "width": 512,
+    "height": 512,
+    "seed": 42,
+    "frames": 16,
+    "phase_elapsed_s_peak_allocated_MiB": {
+      "init": [
+        0.076,
+        0
+      ],
+      "loaded": [
+        21.725,
+        0
+      ],
+      "denoised": [
+        28.806,
+        3584
+      ],
+      "finished": [
+        34.067,
+        2544
+      ]
+    }
+  },
+  "encoding": {
+    "baseline": {
+      "frames": 16,
+      "bytes": 508392,
+      "psnr_db": 32.202
+    },
+    "current": {
+      "frames": 16,
+      "bytes": 2703052,
+      "psnr_db": 38.488
+    }
+  }
+}

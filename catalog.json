@@ -22,7 +22,8 @@
     "rev": "451f4fe16113bff5a5d2269ed5ad43b0592e9a14",
     "tasks": [
       "Image",
-      "Remix"
+      "Remix",
+      "Inpaint"
     ],
     "precision": "FP16",
     "license": "CreativeML Open RAIL-M",
@@ -300,6 +301,43 @@
         "sha": "2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b",
         "size": 253815318,
         "remote": "split_files/vae/wan_2.1_vae.safetensors"
+      }
+    ]
+  },
+  "motion4": {
+    "repo": "ByteDance/AnimateDiff-Lightning",
+    "rev": "027c893eec01df7330f5d4b733bc9485ee02e8b2",
+    "tasks": [
+      "Video",
+      "Animate"
+    ],
+    "precision": "FP16",
+    "license": "CreativeML Open RAIL-M",
+    "vram": 4,
+    "ram": 12,
+    "files": [
+      {
+        "file": "animatediff_lightning_4step_diffusers.safetensors",
+        "size": 907702248,
+        "sha": "8f3330914edd8fc2ee5659e6944323858feb0ec21cc913789202d043f69b5e17"
+      }
+    ]
+  },
+  "lcm": {
+    "repo": "latent-consistency/lcm-lora-sdv1-5",
+    "rev": "cf2fced511dbe7e26c8d1d397e728fbab875db4b",
+    "license": "OpenRAIL++",
+    "tasks": [
+      "Image"
+    ],
+    "precision": "FP16",
+    "vram": 4,
+    "ram": 8,
+    "files": [
+      {
+        "file": "pytorch_lora_weights.safetensors",
+        "size": 134621556,
+        "sha": "8f90d840e075ff588a58e22c6586e2ae9a6f7922996ee6649a7f01072333afe4"
       }
     ]
   }

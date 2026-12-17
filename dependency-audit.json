@@ -31,6 +31,7 @@
   "numpy==2.5.5": [],
   "open-clip-torch==4.3.0": [],
   "packaging==26.4": [],
+  "peft==0.22.0": [],
   "pillow==13.0.0": [],
   "psutil==7.2.2": [],
   "pydantic-core==2.50.5": [],

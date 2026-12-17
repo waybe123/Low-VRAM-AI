@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        models: ['starter qwen whisper smol', 'sd15 motion', 'wan']
+        models: ['starter qwen whisper smol', 'sd15 lcm motion motion4', 'wan']
     steps:
       - uses: actions/checkout@v6
         with:

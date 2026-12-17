@@ -67,6 +67,13 @@ def main():
                 press(root,"New chat")
                 if app.session: raise ValueError("Reset failed")
                 record("context","Recall and reset passed")
+                for task in app.examples:
+                    app.navigate(task)
+                    root.update_idletasks()
+                    if bool(app.image_btn.winfo_ismapped())!=(task in ("Image","Remix","Inpaint")):
+                        raise AssertionError("Image controls: "+task)
+                app.navigate("Chat")
+                record("tasks",len(app.examples))
             else:
                 press(root,"Use CPU")
             for key in sys.argv[1:]:

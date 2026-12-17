@@ -9,7 +9,7 @@ Review date 2026-12-17. The code on main is an engineering build. Keep v1.0.0 cl
 | Windows installation | Partially implemented | Offline Sandbox CPU verification after local runtime repair. Interactive guest login failed with 0x80070520. No full cold interactive install test |
 | CUDA setup | Implemented but insufficiently tested | Frozen test harness downloaded CUDA and ran the initiating job. Clean consumer machine pending |
 | Media setup | Implemented but insufficiently tested | Frozen test harness installed managed Python and ran queued Whisper inference. Existing package cache, host GPU driver |
-| Model catalog | Implemented and verified | Six selections on fresh Windows runners, integrity checks, selection persistence and tokenizer resume. GPU media inference tested separately |
+| Model catalog | Implemented and verified | Original six selections on fresh Windows runners, LCM and four-step Lightning downloads tested locally, integrity checks, selection persistence and tokenizer resume. GPU media inference tested separately |
 | Storage | Partially implemented | Output and model folder selectable. Backend location fixed. No second physical drive test |
 | GGUF planning | Implemented and verified | KV cache calculation, Qwen2.5 0.5B through 7B. Hardware-specific fit estimates |
 | CUDA hybrid inference | Implemented and verified | seven.json, 24 GPU layers at 2048 context, 30.54 decode tokens/s |
@@ -18,7 +18,7 @@ Review date 2026-12-17. The code on main is an engineering build. Keep v1.0.0 cl
 | Optimization search | Partially implemented | Batch trials and measured Pareto analysis. No exhaustive duration, context or resolution search |
 | Calibration | Partially implemented | Local SQLite samples, median correction. Single-device SD validation only |
 | Image generation | Implemented and verified | Text and image inputs, portrait test, same-seed allocation study. Limited model coverage |
-| Inpainting and LoRA | Missing | No supported graphical workflow |
+| Inpainting and LoRA | Implemented and verified | SD 1.5 brush mask and LCM slider values 0.65 and 1.0. Other adapter families unverified. See CREATIVE.md |
 | Video generation | Partially implemented | AnimateDiff Lightning and Wan 2.1 decoded to playable MP4. Artifacts and limited motion. Experimental image conditioning uses video-to-video |
 | Reference identity | Missing | No dedicated identity-preserving model |
 | Vision | Implemented but insufficiently tested | SmolVLM visual question and caption. Structured extraction unverified |
@@ -27,7 +27,7 @@ Review date 2026-12-17. The code on main is an engineering build. Keep v1.0.0 cl
 | Recovery | Implemented and verified | Real controlled PyTorch OOM, one sequential retry and exact PNG equality. Other failures stop safely |
 | Cancellation | Partially implemented | Process cancellation, download interruption, timeout and bounded retries tested. No general queued-job editor |
 | Benchmark lab | Partially implemented | Repeated image and chat workloads, CSV/JSON, single-run video. Other modalities need repeated measurements |
-| GUI | Partially implemented | Tk workflow, session log, settings, hardware, library, launch capture. Full responsive UI and in-app video playback missing |
+| GUI | Partially implemented | Tk workflow, session log, settings, hardware, library, launch capture. Animated status, task navigation and short loop playback verified. High-DPI and smaller displays require broader testing |
 | SDK, CLI, API | Implemented but insufficiently tested | Local inference and API checks. SDK is a functional API, not a complete plugin framework |
 | Security | Partially implemented | Archive checks, pinned catalog, localhost bearer checks, PyPI version audit. Native and transitive review incomplete |
 | Other hardware | Blocked by hardware or external limitations | No additional physical GPUs available. No community results claimed |

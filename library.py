@@ -4,15 +4,15 @@ import time, http.client, urllib.error
 import hashlib,json,shutil,urllib.request,urllib.parse,os,stat
 
 CATALOG=json.loads(Path(__file__).with_name("catalog.json").read_text())
-NAMES={"wan":"Wan 2.1 1.3B • experimental","qwen":"Qwen2.5 0.5B Instruct","sd15":"Stable Diffusion 1.5",
-       "motion":"AnimateDiff Lightning + SD 1.5","smol":"SmolVLM 256M","whisper":"Whisper Tiny English"}
+NAMES={"lcm":"LCM LoRA + SD 1.5","motion4":"AnimateDiff Lightning 4-step + SD 1.5","wan":"Wan 2.1 1.3B • experimental","qwen":"Qwen2.5 0.5B Instruct","sd15":"Stable Diffusion 1.5",
+       "motion":"AnimateDiff Lightning 2-step + SD 1.5","smol":"SmolVLM 256M","whisper":"Whisper Tiny English"}
 
-ARCHITECTURES={"qwen":"Qwen2 decoder","sd15":"Latent diffusion U-Net",
+ARCHITECTURES={"lcm":"Latent consistency LoRA","motion4":"SD 1.5 + temporal attention","qwen":"Qwen2 decoder","sd15":"Latent diffusion U-Net",
     "motion":"SD 1.5 + temporal attention","smol":"Idefics3","whisper":"Encoder-decoder",
     "wan":"Wan diffusion transformer"}
 
 def components(key):
-    return ["sd15","motion"] if key=="motion" else [key]
+    return ["sd15",key] if key in ("motion","motion4","lcm") else [key]
 
 def specs(key):
     entry=CATALOG[key]
@@ -136,6 +136,7 @@ def acquire(key,folder,report=print,cancel=None):
     for url,record,base,_ in files:
         if cancel and cancel.is_set(): raise InterruptedError("Download paused")
         transfer(url,record,base,report,cancel)
-    if key=="motion":
-        return {"Video":targets["sd15"],"Animate":targets["sd15"],"adapter":targets["motion"]}
+    if key=="lcm": return {"Image":targets["sd15"],"lora":targets[key]}
+    if key in ("motion","motion4"):
+        return {"Video":targets["sd15"],"Animate":targets["sd15"],"adapter":targets[key]}
     return {task:targets[key] for task in CATALOG[key]["tasks"]}

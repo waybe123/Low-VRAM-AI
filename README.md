@@ -20,6 +20,16 @@ On a 6 GiB RTX 3060 Laptop GPU, sequential CPU offload reduced peak SD 1.5 tenso
 
 Qwen2 desktop chat keeps up to eight prior turns per model in memory, dropping older pairs to fit. **New chat** clears the conversation for subsequent jobs. Other architectures use single-turn requests.
 
+## Edit images and preview video
+
+In **Inpaint**, describe the replacement, queue the job and paint the area to change. **Image settings** lets you load one SD 1.5 LoRA, adjust its weight and select a scheduler. The catalog includes LCM LoRA and two Lightning motion adapters. Use **Preview** for local playback. [Examples, measurements and limits](CREATIVE.md).
+
+| Source | Selection | Result |
+|---|---|---|
+| ![Source](offload.png) | ![Brush mask](samples/editor.png) | ![Sailboat](samples/paint.png) |
+
+[Four-step waterfall](samples/falls.mp4) · [Wan Soft](samples/cat-soft.mp4) · [Wan Detail](samples/cat-hq.mp4)
+
 ## What ran on the test laptop?
 
 | Task | Tested model | Evidence and limits |
@@ -32,7 +42,7 @@ Qwen2 desktop chat keeps up to eight prior turns per model in memory, dropping o
 | Vision | SmolVLM 256M Instruct and OpenCLIP ViT-B-32 | [Short answer](integration.log) and [image ranking](rank.txt) |
 | Audio | Whisper Tiny English and Windows speech | [WAV](sample.wav) and [ASR](asr.txt). Longer test had word errors. SRT uses approximate chunk timing. |
 
-Model library downloads are opt-in. Files are checked against [the manifest](catalog.json). Cached files, the Qwen download and an interrupted [Whisper tokenizer transfer](resume.log) were exercised. A [Windows workflow](https://github.com/waybe123/Low-VRAM-AI/actions/runs/50033210205) exercised all six entries in a separate frozen test build, including the shared SD 1.5 dependency. The harness supplies confirmation. Clean interactive desktop installation remains open. No model weights are bundled. Review [third-party terms](THIRD_PARTY_NOTICES.md).
+Model library downloads are opt-in. Files are checked against [the manifest](catalog.json). Cached files, the Qwen download and an interrupted [Whisper tokenizer transfer](resume.log) were exercised. A [Windows workflow](https://github.com/waybe123/Low-VRAM-AI/actions/runs/50033210205) exercised the original six entries in a separate frozen test build, including the shared SD 1.5 dependency. The harness supplies confirmation. Clean interactive desktop installation remains open. No model weights are bundled. Review [third-party terms](THIRD_PARTY_NOTICES.md).
 
 ## How much memory does offloading save?
 
@@ -103,6 +113,8 @@ print(plan("model.gguf"))
 print(chat("model.gguf", "Explain evaporation."))
 print(measure("model.gguf", "cuda", 128))
 media("Image", "sd15", "ocean", "sea.png")
+media("Inpaint", "sd15", "a sailboat", "edit.png", source="offload.png", mask="samples/mask.png", scheduler="dpm", steps=20)
+media("Image", "sd15", "ocean", "fast.png", lora="pytorch_lora_weights.safetensors", scheduler="lcm")
 media("Video", "sd15", "ocean", "sea.mp4", source="motion.safetensors")
 print(media("Vision", "SmolVLM", "What is visible?", "unused", source="sea.png"))
 print(media("Transcribe", "whisper-tiny.en", "", "unused", source="sample.wav"))

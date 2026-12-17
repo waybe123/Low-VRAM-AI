@@ -70,9 +70,18 @@ def run(a):
         from diffusers import StableDiffusionPipeline, StableDiffusionImg2ImgPipeline
         cls = StableDiffusionPipeline
         kwargs, opts = {}, dict(height=a.height or a.size,width=a.width or a.size)
+        if a.mode=="Inpaint":
+            from diffusers import StableDiffusionInpaintPipeline
+            from PIL import ImageOps
+            cls=StableDiffusionInpaintPipeline
+            original=ImageOps.exif_transpose(Image.open(a.input)).convert("RGB")
+            mask=ImageOps.exif_transpose(Image.open(a.mask)).convert("L").point(lambda v:255 if v>=128 else 0)
+            if mask.size!=original.size or not mask.getbbox():
+                raise ValueError("Use a matching mask with a white area to repaint")
+            opts.update(image=original,mask_image=mask,strength=1.)
         if a.mode == "Remix":
             cls = StableDiffusionImg2ImgPipeline
-            opts = dict(image=Image.open(a.input).convert("RGB").resize((a.size,a.size)))
+            opts = dict(image=Image.open(a.input).convert("RGB").resize((a.width or a.size,a.height or a.size)))
         if a.mode in ("Video","Animate"):
             from diffusers import AnimateDiffPipeline, MotionAdapter, EulerDiscreteScheduler
             from safetensors.torch import load_file
@@ -91,6 +100,22 @@ def run(a):
         if a.mode in ("Video","Animate"):
             pipe.scheduler = EulerDiscreteScheduler.from_config(pipe.scheduler.config,
                 timestep_spacing="trailing",beta_schedule="linear")
+        elif a.scheduler!="default":
+            from diffusers import LCMScheduler, DDIMScheduler, DPMSolverMultistepScheduler
+            scheduler={"lcm":LCMScheduler,"ddim":DDIMScheduler,"dpm":DPMSolverMultistepScheduler}[a.scheduler]
+            pipe.scheduler=scheduler.from_config(pipe.scheduler.config)
+            if a.scheduler=="lcm":
+                if not a.lora: raise ValueError("Select an LCM adapter first")
+                opts["guidance_scale"]=1.
+        if a.lora:
+            import pathlib
+            lora=pathlib.Path(a.lora).resolve(strict=True)
+            if a.mode not in ("Image","Inpaint","Remix") or lora.suffix.lower()!=".safetensors" or not 0<=a.scale<=1.5:
+                raise ValueError("Use SD 1.5 LoRA safetensors at scale 0 to 1.5")
+            if a.scale:
+                pipe.load_lora_weights(str(lora.parent),weight_name=lora.name,adapter_name="local",
+                                       local_files_only=True,use_safetensors=True)
+                pipe.set_adapters(["local"],adapter_weights=[a.scale])
         if a.policy == "resident":
             pipe.to("cuda")
         else:
@@ -107,11 +132,21 @@ def run(a):
                       num_inference_steps=a.steps, callback_on_step_end=step, **opts)
         if a.mode in ("Video","Animate"):
             from diffusers.utils import export_to_video
-            export_to_video(result.frames[0],a.output,fps=a.fps)
+            export_to_video(result.frames[0],a.output,fps=a.fps,quality=9)
         else:
-            result.images[0].save(a.output)
+            output=result.images[0]
+            if a.mode=="Inpaint":
+                if any(result.nsfw_content_detected or []):
+                    raise ValueError("Image blocked by safety checker")
+                from PIL import ImageFilter,ImageChops
+                inner=mask.filter(ImageFilter.GaussianBlur(4)).point(lambda x:max(0,2*x-255))
+                # Keep thin brush strokes while limiting feathering to the selected pixels.
+                alpha=ImageChops.multiply(mask,ImageChops.lighter(inner,mask.point(lambda x:x//4)))
+                output=Image.composite(output.resize(original.size,Image.Resampling.LANCZOS),original,alpha)
+            output.save(a.output)
     mark("finished")
     print(json.dumps(dict(mode=a.mode,policy=a.policy,size=a.size,steps=a.steps,
+                          scheduler=a.scheduler,lora_scale=a.scale if a.lora else None,
                           width=a.width or a.size,height=a.height or a.size,seed=a.seed,
                           frames=a.frames if a.mode in ("Video","Animate") else 1,
                           phase_elapsed_s_peak_allocated_MiB=stages)))
@@ -122,6 +157,10 @@ if __name__ == "__main__":
     p.add_argument("--limit-mib",type=int,help="PyTorch allocator ceiling for reproducible pressure tests")
     p.add_argument("--input")
     p.add_argument("--reference")
+    p.add_argument("--mask")
+    p.add_argument("--lora")
+    p.add_argument("--scale",type=float,default=1.)
+    p.add_argument("--scheduler",choices=["default","ddim","dpm","lcm"],default="default")
     p.add_argument("--policy",default="offload",choices=["resident","offload","sequential"])
     p.add_argument("--size",type=int,default=None)
     p.add_argument("--steps",type=int,default=12)
@@ -131,6 +170,10 @@ if __name__ == "__main__":
     p.add_argument("--height",type=int,choices=range(256,769,64))
     p.add_argument("--width",type=int,choices=range(256,769,64))
     args=p.parse_args()
+    if args.mode=="Inpaint" and (not args.input or not args.mask): p.error("Inpaint requires --input and --mask")
+    if not 1<=args.steps<=80: p.error("Choose 1 to 80 steps")
+    if args.mode in ("Video","Animate") and (args.lora or args.scheduler!="default"):
+        p.error("Video uses a dedicated motion adapter and scheduler")
     if args.prompt=="@local-prompt": args.prompt=os.environ.pop("LVA_MEDIA_PROMPT")
     if args.size is None: args.size=512 if args.mode in ('Video','Animate') else 384
     try:

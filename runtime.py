@@ -316,6 +316,6 @@ def run_worker(cmd,task,report=lambda message: None,cancel=None,progress=None):
             except (ValueError,IndexError): failure={}
             if (result.returncode!=42 or not isinstance(failure,dict)
                 or failure.get("error")!="cuda_oom" or policy=="sequential"
-                or task not in ("Image","Remix","Video","Animate")):
+                or task not in ("Image","Inpaint","Remix","Video","Animate")):
                 raise RuntimeError(result.stderr[-1000:] or f"Worker exited {result.returncode}")
             report(failure)

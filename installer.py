@@ -80,7 +80,7 @@ def install(kind,report=print,archives=None,cancel=None):
                         "--index-url",index,*packages,env=env,cancel=cancel)
             report("Checking dependencies and initializing CUDA. First launch can take several minutes.")
             execute(uv,"pip","check","--python",py,env=env)
-            execute(py,"-I","-c","import torch, open_clip, diffusers; torch.zeros(1,device='cuda')",env=env)
+            execute(py,"-I","-c","import torch, open_clip, diffusers, peft; torch.zeros(1,device='cuda')",env=env)
             (MEDIA/"ready").touch()
         else: raise ValueError("Unknown setup option")
     report(kind+" ready")

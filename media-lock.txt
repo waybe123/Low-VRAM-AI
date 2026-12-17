@@ -58,3 +58,4 @@ typing-inspection==0.4.5
 urllib3==2.8.1
 wcwidth==0.9.6
 zipp==4.1.2
+peft==0.22.0

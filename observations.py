@@ -10,13 +10,13 @@ def initial(mode,policy,width=384,height=384,frames=1):
     if mode=="Vision": return 512+math.ceil(480*pixels)
     if mode=="Rank": return 600
     if mode=="Transcribe": return 128
-    if mode not in ("Image","Remix","Animate","Video"): raise ValueError("Unknown pipeline")
+    if mode not in ("Image","Inpaint","Remix","Animate","Video"): raise ValueError("Unknown pipeline")
     video=mode in ("Video","Animate")
     weights={"resident":2638,"offload":1810,"sequential":430}[policy]
     if video: weights+=870 if policy!="sequential" else 200
     denoise=pixels*(180+frames*25 if video else 400)
     decode=pixels*(150 if policy!="resident" else 350)
-    return math.ceil(weights+max(denoise,decode)+(160 if mode in ("Remix","Animate") else 0))
+    return math.ceil(weights+max(denoise,decode)+(160 if mode in ("Remix","Inpaint","Animate") else 0))
 
 def calibrate(prior,history):
     ratios=[actual/base for base,actual in history if actual>0 and base>0]
